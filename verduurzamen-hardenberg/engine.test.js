@@ -484,3 +484,13 @@ test('Jouw lijst: de links zijn links die ook op de pagina staan', () => {
   // en de vinkjes kunnen in de link: een id heeft alleen kleine letters, cijfers en lage streepjes
   for (const x of alle) assert.match(x.id, /^[a-z0-9_]+$/);
 });
+
+test('De pagina laadt deze versie van engine.js', () => {
+  // Cloudflare laat browsers een .js-bestand vier uur bewaren, terwijl de pagina zelf altijd vers is. Zonder versie in de
+  // scripttag draait een nieuwe pagina dan met een oude engine.js en loopt hij vast. Na een wijziging in engine.js: neem de
+  // regel uit de melding hieronder over in index.html.
+  const fs = require('node:fs'), pad = require('node:path'), crypto = require('node:crypto');
+  const tekst = f => fs.readFileSync(pad.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n');
+  const tag = `<script src="engine.js?v=${crypto.createHash('sha256').update(tekst('engine.js')).digest('hex').slice(0, 8)}"></script>`;
+  assert.ok(tekst('index.html').includes(tag), 'zet in index.html: ' + tag);
+});
