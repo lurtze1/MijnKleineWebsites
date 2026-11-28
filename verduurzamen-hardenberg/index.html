@@ -22,7 +22,7 @@ p{margin:0}
 .badge-ic{font-size:16px}
 
 .form h4{grid-column:1/-1;margin:6px 0 0;font-size:12px;color:var(--accent-text);border-bottom:1px solid var(--accent-line)}
-.lbl small{font-weight:normal;color:var(--muted)}
+.lbl small,.form h4 small{font-weight:normal;color:var(--muted)}
 .box .in{display:flex;flex-direction:column;gap:8px}
 
 /* stappen */
@@ -36,12 +36,11 @@ p{margin:0}
 .wn.nu{color:var(--bad-ink)} .wn.gauw{color:var(--warn-ink)} .wn.later{color:var(--muted)} .wn.klaar{color:var(--ok-ink)}
 .stap.af > summary .nr{background:var(--grey-500)}
 #a_uit{display:flex;flex-direction:column;gap:10px}
-#a_top,#a_meld{display:flex;flex-direction:column;gap:6px}
+#a_top,#a_meld,#meldingen{display:flex;flex-direction:column;gap:6px}
 #a_actie,#a_zoekrij{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 #a_bag:empty{display:none}
-#a_bag ul{margin:4px 0 0;padding-left:18px}
+.fb ul{margin:4px 0 0;padding-left:18px}
 #a_bag .knop{margin:2px 4px 2px 0}
-.form h4 small{font-weight:normal;color:var(--muted)}
 #a_actie:empty{display:none}
 .form .meer{border-left:3px solid var(--accent-line);padding-left:8px}
 .chk.weet{background:#fff;border:1px solid var(--accent-line);padding:6px 8px}
@@ -85,7 +84,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
   .stap > summary .wn{font-size:11px}
   .hint,.bron{font-size:12px} .bron{line-height:2} .pill{font-size:10px}
   .kpi small{font-size:11px}
-  button.lnk{padding:10px 0!important}
+  button.lnk{padding:10px 0}
   #omhoog:not([hidden]){display:block}
   /* brede tabellen: elke rij een kaartje onder elkaar, in plaats van opzij schuiven */
   table.vt.stapel thead{display:none}
@@ -136,7 +135,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     </div>
 
     <div class="fb no" data-tot="2026-12-31"><div><b>Dit moet je vóór 31 december 2026 geregeld hebben</b>
-      <ul style="margin:4px 0 0;padding-left:18px">
+      <ul>
         <li><b>Gemeentelijke isolatiesubsidie (tot € 1.800) aanvragen.</b> De regeling vervalt volgens de tekst op 31 december 2026 (op overheid.nl geldt ze tot en met 30 december), of eerder als het budget op is. Vraag vooraf aan met een offerte, dan is het geld gereserveerd en heb je daarna 12 maanden om het uit te voeren. Het aanvraagportaal noemt "aanvragen mogelijk t/m 30-06-2027", maar dat staat niet in de regeling; dien uiterlijk 30 december in en bel het Energieloket (085 023 22 22) of er nog budget is.</li>
         <li><b>Spouwmuur of dak laten isoleren?</b> Dat lukt deze winter meestal niet meer, vanwege de regels voor vleermuizen en vogels (zie stap 1). Vraag de gemeentelijke subsidie wel nu aan met de offerte. Wordt de spouwmuur in 2027 gevuld, dan geeft de ISDE € 6 in plaats van € 5,25 per m².</li>
         <li><b>Wil je triple glas in nieuwe kozijnen?</b> Teken de offerte nog in 2026. De ISDE daarvoor halveert in 2027 (van € 111 naar € 55 per m²). Met een koopbewijs uit 2026 krijg je het oude bedrag, ook als het in 2027 geplaatst wordt.</li>
@@ -272,7 +271,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div id="a_top"></div>
     <div id="a_uit"></div>
     <div id="a_meld"></div>
-    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer staat in de link, dus je kunt hem doorsturen of bewaren; je adres staat er niet in. <button type="button" class="lnk" id="a_wis" style="background:none;border:0;padding:0;font:inherit">Invoer wissen</button></p>
+    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer staat in de link, dus je kunt hem doorsturen of bewaren; je adres staat er niet in. <button type="button" class="lnk" id="a_wis">Invoer wissen</button></p>
   </section>
 
   <!-- ===================== SUBSIDIES ===================== -->
@@ -395,8 +394,8 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
 
     <div class="kpis" id="kpis"></div>
     <div class="box"><h3>Opbouw</h3><div class="scroll"><table class="vt" id="uit"></table></div></div>
-    <div id="meldingen" style="display:flex;flex-direction:column;gap:6px"></div>
-    <p class="hint">Indicatie. De echte bedragen hangen af van de meldcode van het product en de beoordeling door RVO en het Duurzaam Bouwloket. Biobased bonus is niet meegerekend. <button type="button" class="lnk" id="wis" style="background:none;border:0;padding:0;font:inherit">Invoer wissen</button></p>
+    <div id="meldingen"></div>
+    <p class="hint">Indicatie. De echte bedragen hangen af van de meldcode van het product en de beoordeling door RVO en het Duurzaam Bouwloket. Biobased bonus is niet meegerekend. <button type="button" class="lnk" id="wis">Invoer wissen</button></p>
   </section>
 
   <!-- ===================== ARDO ===================== -->
@@ -503,17 +502,16 @@ function toonAdvies(){
   const r = advies(s, new Date());
   const GEM = {ja:"tot € 1.800", misschien:"misschien", klaar:"niets meer te isoleren", vve:"via de VvE", voorbij:"vervallen", nee:"nee"};
   const WN = {nu:["nu","nu doen"], zoek:["gauw","uitzoeken"], gauw:["gauw","daarna"], later:["later","later"], klaar:["klaar","klaar"]};
-  const fb = m => `<div class="fb ${m[0]}"><div><b>${m[1]}</b> ${m[2]}</div></div>`;
   $("a_kpis").innerHTML =
     `<div class="kpi"><b>${r.eerst ? r.eerst.t : "De grote stappen zijn gezet"}</b><small>Volgende stap</small></div>` +
-    `<div class="kpi"><b>${GEM[r.gem]}</b><small>Gemeentelijke isolatiesubsidie${r.gem === "ja" || r.gem === "misschien" ? " · nog " + r.dagen + (r.dagen === 1 ? " dag" : " dagen") : ""}</small></div>` +
+    `<div class="kpi"><b>${GEM[r.gem]}</b><small>Gemeentelijke isolatiesubsidie${r.gem === "ja" || r.gem === "misschien" ? " · " + nogDagen(r.dagen) : ""}</small></div>` +
     (r.schat ? `<div class="kpi"><b>± ${eur(r.schat.isolatie)}</b><small>ISDE voor isolatie, indicatie</small></div>`
              : `<div class="kpi"><b>${r.stappen.filter(x => x.w !== "klaar").length} van ${r.stappen.length}</b><small>stappen nog te doen</small></div>`);
   // de maten uit de schets overnemen in de Rekenhulp, voor de opbouw en de gemeentelijke subsidie
   $("a_actie").innerHTML = r.schat ? `<button type="button" class="knop" id="a_naar">Zet deze maten in de Rekenhulp</button><span class="hint">Daar zie je de opbouw en tel je de gemeentelijke subsidie erbij. Wat er nu in de Rekenhulp staat wordt vervangen.</span>` : "";
-  if (r.schat) $("a_naar").onclick = () => { Object.keys(ISDE).forEach(k => $(k).value = r.maten[k] ? nl(r.maten[k], 1).replace(",0", "") : ""); tab("reken"); toon(); scrollTo(0, 0); };
-  $("a_top").innerHTML = r.top.map(fb).join("");
-  $("a_meld").innerHTML = r.meld.map(fb).join("");
+  if (r.schat) $("a_naar").onclick = () => { Object.keys(ISDE).forEach(k => $(k).value = r.maten[k] ? kort(r.maten[k]) : ""); tab("reken"); toon(); scrollTo(0, 0); };
+  $("a_top").innerHTML = r.top.map(m => fb(...m)).join("");
+  $("a_meld").innerHTML = r.meld.map(m => fb(...m)).join("");
   let n = 0;
   $("a_uit").innerHTML = r.stappen.map(x => {
     const af = x.w === "klaar";
@@ -537,7 +535,7 @@ const bagAdres = id => bagVraag("typeName=bag:verblijfsobject&count=1&filter="
 const bagPanden = (x, y) => bagVraag("typeName=bag:pand&count=1000&bbox=" + [x - 60, y - 60, x + 60, y + 60].map(Math.round).join(",") + ",urn:ogc:def:crs:EPSG::28992")
   .then(f => f.map(p => ({id: p.properties.identificatie, n: p.properties.aantal_verblijfsobjecten, st: p.properties.status,
     r: !p.geometry ? [] : p.geometry.type === "Polygon" ? [p.geometry.coordinates[0]] : p.geometry.type === "MultiPolygon" ? p.geometry.coordinates.map(c => c[0]) : []})));
-const bagToon = (soort, kop, html) => { $("a_bag").innerHTML = `<div class="fb ${soort}"><div><b>${kop}</b> ${html}</div></div>`; };
+const bagToon = (soort, kop, html) => { $("a_bag").innerHTML = fb(soort, kop, html); };
 const bagFout = () => bagToon("no", "Opzoeken is niet gelukt.", "PDOK of de 3D BAG gaf geen antwoord. Probeer het later opnieuw, of vul de velden zelf in.");
 let adresKeuze = [];
 // beurt: een nieuwere opzoeking gaat voor; de oudere schrijft daarna niets meer.
@@ -588,8 +586,8 @@ async function vulUitBag(d){
   const mijn = ++beurt;
   bagToon("warn", "Bezig met opzoeken…", "");
   wisIngevuld();
-  // invullen en onthouden; een keuze die niet bestaat valt terug op de eerste optie
-  const zet = (id, v) => { const e = $(id); if (e.type === "checkbox") e.checked = v; else { e.value = v; if (e.selectedIndex < 0) e.selectedIndex = 0; } ingevuld[id] = e.type === "checkbox" ? e.checked : e.value; };
+  // invullen en onthouden wat er is ingevuld
+  const zet = (id, v) => { const e = $(id), wat = e.type === "checkbox" ? "checked" : "value"; e[wat] = v; ingevuld[id] = e[wat]; };
   const m2 = x => "± " + nl(Math.round(x), 0) + " m²", regels = [];
   const buurt = d.buurtnaam || "", wp = d.woonplaatsnaam || "", hier = d.gemeentenaam === "Hardenberg";
   const pl = !hier ? "elders" : /verspreide huizen|buitengebied/i.test(buurt) ? "buiten" : wp === "Balkbrug" ? "balkbrug" : wp === "Mariënberg" ? "marienberg" : wp === "Hardenberg" && /centrum/i.test(buurt) ? "centrum" : "elders";
@@ -632,14 +630,12 @@ async function vulUitBag(d){
 
   // soort woning: soortWoning (engine.js) telt de adressen in het pand en de buren, zoals het CBS dat doet
   const soort = wonen && pand && pand.r.length ? soortWoning(pand, panden) : null;
-  if (!wonen){
-    // geen woning: niets invullen
-  } else if (!soort){
+  if (wonen && !soort){   // zonder woonfunctie wordt er niets ingevuld
     regels.push("<b>Soort woning:</b> niet te bepalen: het pand is niet gevonden op de kaart van de BAG. Kies het hieronder zelf.");
   } else if (soort === "app"){
     zet("a_wt", "app");
     regels.push("<b>Soort woning:</b> in dit pand zitten " + esc(pand.n) + " adressen, dus ingevuld als appartement. Is het een huis met bijvoorbeeld een winkel of praktijk erbij, kies dan zelf het soort huis.");
-  } else {
+  } else if (soort){
     zet("a_wt", soort);
     // raken de huizen elkaar maar delen ze volgens de 3D BAG nauwelijks muur, dan zijn ze geschakeld, bijvoorbeeld via de garage
     const gedeeld = drie ? drie.b3_opp_scheidingsmuur || 0 : 0, buiten = drie ? drie.b3_opp_buitenmuur || 0 : 0;
@@ -673,6 +669,8 @@ async function vulUitBag(d){
 // ---------- UI ----------
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+// een melding (ok, warn of no); kop en html zijn opmaak: ruwe invoer gaat eerst door esc
+const fb = (soort, kop, html) => `<div class="fb ${soort}"><div><b>${kop}</b> ${html}</div></div>`;
 const NUM = ["spouw","gevel","dak","zolder","vloer","bodem","hr","triple","kosten","kw"];
 const CHK = ["vent","zb","wp","appp","slim","hb","ink"];
 // het jaar waarin de Rekenhulp begint: dat van vandaag, zolang de pagina er bedragen voor heeft (2026 en 2027)
@@ -705,7 +703,7 @@ function toon(){
   if (r.gemeente) h += `<tr><th>Gemeente Hardenberg</th><td>100% van de kosten, max. € 1.800</td><td class="r">${eur(r.gemeente)}</td></tr>`;
   h += `<tr class="tot"><th>Totaal</th><td></td><td class="r ans">${eur(r.totaal)}</td></tr></tbody>`;
   $("uit").innerHTML = h;
-  $("meldingen").innerHTML = r.meld.map(m => `<div class="fb ${m[0]}"><div><b>${esc(m[1])}</b> ${esc(m[2])}</div></div>`).join("");
+  $("meldingen").innerHTML = r.meld.map(m => fb(m[0], esc(m[1]), esc(m[2]))).join("");
   toonAdvies();
   schrijfHash(v);
 }
@@ -758,7 +756,7 @@ $("wis").onclick = () => { NUM.forEach(k => $(k).value = ""); CHK.forEach(k => $
 document.querySelectorAll("[data-tot]").forEach(e => e.hidden = new Date() > new Date(e.dataset.tot + "T23:59:59"));
 (function aftel(){
   const d = Math.ceil((GEMEENTE_EIND - new Date()) / 864e5);
-  $("aftel").textContent = d > 1 ? "nog " + d + " dagen (t/m 30 december 2026)" : d === 1 ? "nog 1 dag (t/m 30 december 2026)" : "vervallen per 31 december 2026; vraag naar een vervolg";
+  $("aftel").textContent = d >= 1 ? nogDagen(d) + " (t/m 30 december 2026)" : "vervallen per 31 december 2026; vraag naar een vervolg";
 })();
 
 tab(leesHash() || "stappen");

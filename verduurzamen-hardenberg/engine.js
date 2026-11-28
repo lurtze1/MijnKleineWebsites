@@ -1,7 +1,10 @@
-// Rekenregels en advieslogica van "Huis verduurzamen in Hardenberg", los van de schermcode in index.html.
-// In de browser zijn dit gewone globale namen; node --test verduurzamen-hardenberg/engine.test.js rekent ze na met openbare voorbeeldhuizen.
+// Rekenregels en advieslogica van "Huis verduurzamen in Hardenberg". Het scherm staat in index.html; de teksten van het advies staan
+// hier, met hun links (go). In de browser zijn dit gewone globale namen; node --test verduurzamen-hardenberg/engine.test.js rekent
+// ze na met openbare voorbeeldhuizen.
 const nl = (x, d) => x.toLocaleString("nl-NL", {minimumFractionDigits:d, maximumFractionDigits:d});
 const eur = x => "€ " + nl(Math.round(x), 0);
+const kort = x => nl(x, 1).replace(",0", "");   // hooguit één decimaal: 12,5 maar 12
+const nogDagen = d => "nog " + d + (d === 1 ? " dag" : " dagen");
 
 // ---------- regels als data ----------
 const ISDE = {
@@ -38,11 +41,11 @@ function bereken(v, nu = new Date()){
     if (!telt(k)){ meld.push(["warn", r.t + ": te weinig m²", "Minimaal " + r.min + " m² nodig voor ISDE."]); continue; }
     const eigen = Math.min(m2[k], r.max); let opp = eigen;
     if (r.g in over){ opp = Math.min(opp, over[r.g]); over[r.g] -= opp; }
-    if (opp < m2[k]) meld.push(["warn", r.t + ": maximum bereikt", opp < eigen || r.g === "glas" ? "ISDE vergoedt maximaal " + GROEP[r.g][0] + " m² " + GROEP[r.g][1] + "; er is gerekend met " + nl(opp, 1).replace(",0", "") + " m²." : "ISDE vergoedt maximaal " + r.max + " m²; daarmee is gerekend."]);
+    if (opp < m2[k]) meld.push(["warn", r.t + ": maximum bereikt", opp < eigen || r.g === "glas" ? "ISDE vergoedt maximaal " + GROEP[r.g][0] + " m² " + GROEP[r.g][1] + "; er is gerekend met " + kort(opp) + " m²." : "ISDE vergoedt maximaal " + r.max + " m²; daarmee is gerekend."]);
     if (!opp) continue;
     const tarief = (typeof r.e === "object" ? r.e[jaar] : r.e) * (dubbel ? 2 : 1);
     const b = opp * tarief; isolatie += b;
-    regels.push([r.t, nl(opp, 1).replace(",0", "") + " m² × € " + nl(tarief, 2), b]);
+    regels.push([r.t, kort(opp) + " m² × € " + nl(tarief, 2), b]);
     if (k === "spouw" && jaar === 2026) meld.push(["ok", "Spouwmuur: € 6 bij uitvoering in 2027", "Hier is met € 5,25 per m² gerekend. Wordt de spouwmuur op of na 1 januari 2027 gevuld, dan is het € 6 (bij twee maatregelen € 12), ook als de offerte uit 2026 is."]);
   }
   let vent = 0, wp = 0;
@@ -55,7 +58,7 @@ function bereken(v, nu = new Date()){
     if (v.kw > 70) meld.push(["warn", "Vermogen boven 70 kW", "Deze formule geldt tot en met 70 kW; daarmee is gerekend. Daarboven gelden andere bedragen."]);
     if (!(v.kw > 0)) meld.push(["warn", "Vermogen niet ingevuld", "Gerekend met 5 kW. Gebruik het subsidiabele vermogen van de meldcodelijst van RVO; dat wijkt soms af van het typeplaatje."]);
     wp = w.start + kw * w.kw + (v.appp ? w.appp : 0) + (v.slim ? w.slim : 0);
-    regels.push(["Warmtepomp " + nl(kw, 1).replace(",0","") + " kW", "€ " + nl(w.start, 0) + " + " + nl(kw,1).replace(",0","") + " × € " + w.kw + (v.appp ? " + € " + w.appp : "") + (v.slim && w.slim ? " + € " + w.slim : ""), wp]);
+    regels.push(["Warmtepomp " + kort(kw) + " kW", "€ " + nl(w.start, 0) + " + " + kort(kw) + " × € " + w.kw + (v.appp ? " + € " + w.appp : "") + (v.slim && w.slim ? " + € " + w.slim : ""), wp]);
     if (v.slim && !w.slim) meld.push(["warn", "Slim-bonus bestaat pas in 2027", "In 2026 krijg je geen extra bedrag voor een slimme warmtepomp."]);
   }
   const isde = isolatie + vent + wp;
@@ -109,7 +112,7 @@ const go = (t, tekst) => `<span class="lnk" data-go="${t}" tabindex="0">${tekst}
 function advies(s, nu){
   const maand = nu.getMonth() + 1, in2026 = nu.getFullYear() <= 2026;
   const dagen = Math.ceil((GEMEENTE_EIND - nu) / 864e5);
-  const app = s.wt === "app", tel = o => Object.values(o).filter(Boolean).length, cm = x => nl(x, 1).replace(",0", "");
+  const app = s.wt === "app", tel = o => Object.values(o).filter(Boolean).length;
   // de vier bouwdelen van de gemeentelijke regeling: gevel, dak/zolder, vloer/bodem en glas. Bij glas noemt de regeling het
   // vervangen van "enkelglas, oud dubbel glas of HR-glas door minimaal HR++ glas": HR en HR+ tellen dus ook als open
   const open = {gevel: s.gv === "leeg" || s.gv === "massief", dak: s.dk === "niet" || s.dk === "matig", vloer: s.vl === "niet", glas: s.gl === "enkel" || s.gl === "dubbel" || s.gl === "hrplus"};
@@ -134,10 +137,10 @@ function advies(s, nu){
     : "Nu kan het: het is geen winterrust (november tot en met februari) en geen kraamtijd (april tot en met juli).") + bedrijf;
   const natuurDak = "Onder het dak verblijven vaak beschermde vogels en vleermuizen; er zijn perioden waarin het niet mag en er gelden extra voorwaarden." + bedrijf;
   // hoe: waar de besparing voor geldt; extra: een zin erachter
-  const bespaar = (k, hoe, extra) => BESPAAR[k][s.wt] ? [["Besparing", "Gemiddeld ± " + nl(BESPAAR[k][s.wt], 0) + " m³ gas per jaar voor een " + WONING[s.wt] + " (± " + eur(BESPAAR[k][s.wt] * GASPRIJS) + " bij € 1,37 per m³), " + (hoe || "van geen naar goede isolatie") + ". " + (extra || "") + "Bron: Milieu Centraal."]] : [];
+  const bespaar = (k, hoe, extra) => BESPAAR[k][s.wt] ? [["Besparing", "Gemiddeld ± " + nl(BESPAAR[k][s.wt], 0) + " m³ gas per jaar voor een " + WONING[s.wt] + " (± " + eur(BESPAAR[k][s.wt] * GASPRIJS) + " bij € " + nl(GASPRIJS, 2) + " per m³), " + (hoe || "van geen naar goede isolatie") + ". " + (extra || "") + "Bron: Milieu Centraal."]] : [];
   // kosten van het voorbeeldhuis en, met besp erbij, een terugverdientijd: de kosten na subsidie gedeeld door de besparing per jaar
   // (keer: als de besparing voor dit huis een factor hoger is). Dat laatste is een eigen rekensom, geen cijfer van Milieu Centraal.
-  const jaren = x => x < 5 ? nl(Math.round(x * 2) / 2, 1).replace(",0", "") : nl(Math.round(x), 0);
+  const jaren = x => x < 5 ? kort(Math.round(x * 2) / 2) : nl(Math.round(x), 0);
   const kosten = (k, besp, wat, keer) => {
     const c = KOSTEN[k][s.wt]; if (!c) return [];
     const netto = c[0] - c[1], perJaar = besp && BESPAAR[besp][s.wt] ? BESPAAR[besp][s.wt] * (keer || 1) * GASPRIJS : 0;
@@ -150,7 +153,7 @@ function advies(s, nu){
   const iso = [];
   if (!app){
     if (s.gv === "leeg"){
-      if (s.sb > 0 && s.sb < 4.5) iso.push({t:"Spouwmuur: eerst laten meten", sub:"Een spouw van " + cm(s.sb) + " cm is waarschijnlijk te smal voor subsidie", rij:[["Subsidie","De ISDE en de gemeente vragen Rd 1,1. Vijf centimeter isolatie geeft gemiddeld Rd 1,2 (Milieu Centraal); met " + cm(s.sb) + " cm haal je dat waarschijnlijk niet. Vullen kan nog steeds zinvol zijn, maar reken dan niet op subsidie. Laat het isolatiebedrijf de spouw meten."],["Natuur", natuurSpouw]]});
+      if (s.sb > 0 && s.sb < 4.5) iso.push({t:"Spouwmuur: eerst laten meten", sub:"Een spouw van " + kort(s.sb) + " cm is waarschijnlijk te smal voor subsidie", rij:[["Subsidie","De ISDE en de gemeente vragen Rd 1,1. Vijf centimeter isolatie geeft gemiddeld Rd 1,2 (Milieu Centraal); met " + kort(s.sb) + " cm haal je dat waarschijnlijk niet. Vullen kan nog steeds zinvol zijn, maar reken dan niet op subsidie. Laat het isolatiebedrijf de spouw meten."],["Natuur", natuurSpouw]]});
       else iso.push({k:"spouw", m2:s.mg, t:"Spouwmuur laten vullen", sub:"Meestal de maatregel die zich het snelst terugverdient", rij:[["Subsidie", in2026 ? "ISDE € 5,25 per m², of € 6 als de muur in 2027 wordt gevuld. Minimaal 10 m²." : "ISDE € 6 per m². Minimaal 10 m²."],["Natuur", natuurSpouw]].concat(bespaar("spouw"), kosten("spouw", "spouw"))});
     }
     if (s.dk === "niet"){
@@ -162,8 +165,8 @@ function advies(s, nu){
     }
     if (s.vl === "niet"){
       if (s.vs === "geen") iso.push({laat:true, t:"Vloer isoleren: alleen bij een nieuwe vloer", sub:"Zonder kruipruimte kan het alleen bovenop de vloer, of als de vloer toch vervangen wordt", rij:[["Subsidie","ISDE € 5,50 per m² als een bedrijf het bij de verbouwing doet. Minimaal 20 m²."]]});
-      else if (s.vh > 0 && s.vh < 35) iso.push({k:"bodem", m2:s.mv, t:"Bodem van de kruipruimte isoleren", sub:"Kruipruimte van " + cm(s.vh) + " cm: te laag om tegen de onderkant van de vloer te werken", rij:[["Subsidie","ISDE € 3 per m² voor bodemisolatie. Minimaal 20 m². Voor isolatie tegen de vloer zelf is ongeveer 35 cm onder de balken nodig (Milieu Centraal)."]].concat(bespaar("bodem"), kosten("bodem", "bodem"))});
-      else iso.push({k:"vloer", m2:s.mv, t: s.vh >= 35 ? "Vloer isoleren tegen de onderkant" : "Vloer of bodem isoleren", sub: s.vh >= 35 ? "Kruipruimte van " + cm(s.vh) + " cm: hoog genoeg, en het kan in de regel het hele jaar" : "Kan in de regel het hele jaar, ook nu", rij:[["Subsidie", s.vh >= 35 ? "ISDE € 5,50 per m². Minimaal 20 m²." : "ISDE € 5,50 per m² voor de vloer of € 3 per m² voor de bodem van de kruipruimte. Minimaal 20 m²."]].concat(bespaar("vloer"), kosten("vloer", "vloer"))});
+      else if (s.vh > 0 && s.vh < 35) iso.push({k:"bodem", m2:s.mv, t:"Bodem van de kruipruimte isoleren", sub:"Kruipruimte van " + kort(s.vh) + " cm: te laag om tegen de onderkant van de vloer te werken", rij:[["Subsidie","ISDE € 3 per m² voor bodemisolatie. Minimaal 20 m². Voor isolatie tegen de vloer zelf is ongeveer 35 cm onder de balken nodig (Milieu Centraal)."]].concat(bespaar("bodem"), kosten("bodem", "bodem"))});
+      else iso.push({k:"vloer", m2:s.mv, t: s.vh >= 35 ? "Vloer isoleren tegen de onderkant" : "Vloer of bodem isoleren", sub: s.vh >= 35 ? "Kruipruimte van " + kort(s.vh) + " cm: hoog genoeg, en het kan in de regel het hele jaar" : "Kan in de regel het hele jaar, ook nu", rij:[["Subsidie", s.vh >= 35 ? "ISDE € 5,50 per m². Minimaal 20 m²." : "ISDE € 5,50 per m² voor de vloer of € 3 per m² voor de bodem van de kruipruimte. Minimaal 20 m²."]].concat(bespaar("vloer"), kosten("vloer", "vloer"))});
     }
     if (open.glas){
       const termijn = in2026 ? [["Termijn","Teken de offerte voor triple glas in nieuwe kozijnen uiterlijk 31 december 2026: dan houd je € 111 per m², ook bij plaatsing in 2027."]] : [];
@@ -187,13 +190,13 @@ function advies(s, nu){
     }
     // zonder spouw is het ingrijpend en duur (Milieu Centraal: buitengevelisolatie € 10.000 tot € 34.000): iets voor groot onderhoud of een verbouwing
     if (s.gv === "massief") iso.push({k:"gevel", m2:s.mg, laat:true, t:"Gevel isoleren aan de binnen- of buitenkant", sub:"Zonder spouw is dit ingrijpend: het beste bij groot onderhoud aan de gevel of een verbouwing", rij:[["Subsidie","ISDE € 20,25 per m². Minimaal 10 m²."],["Natuur","Bij isolatie aan de buitenkant spelen de regels voor vleermuizen en vogels ook; vraag het isolatiebedrijf."]]
-      .concat(BESPAAR.gevelBuiten[s.wt] ? [["Besparing","Voor isolatie aan de buitenkant rekent Milieu Centraal gemiddeld ± " + nl(BESPAAR.gevelBuiten[s.wt], 0) + " m³ gas per jaar bij een " + WONING[s.wt] + " met spouwmuur, en zo'n 40% meer bij muren zonder spouw: ± " + nl(BESPAAR.gevelBuiten[s.wt] * GEVEL_MASSIEF, 0) + " m³ (± " + eur(BESPAAR.gevelBuiten[s.wt] * GEVEL_MASSIEF * GASPRIJS) + " bij € 1,37 per m³)."]] : [],
+      .concat(BESPAAR.gevelBuiten[s.wt] ? [["Besparing","Voor isolatie aan de buitenkant rekent Milieu Centraal gemiddeld ± " + nl(BESPAAR.gevelBuiten[s.wt], 0) + " m³ gas per jaar bij een " + WONING[s.wt] + " met spouwmuur, en zo'n 40% meer bij muren zonder spouw: ± " + nl(BESPAAR.gevelBuiten[s.wt] * GEVEL_MASSIEF, 0) + " m³ (± " + eur(BESPAAR.gevelBuiten[s.wt] * GEVEL_MASSIEF * GASPRIJS) + " bij € " + nl(GASPRIJS, 2) + " per m³)."]] : [],
         kosten("gevelBuiten", "gevelBuiten", "aan de buitenkant", GEVEL_MASSIEF))});
     if (s.dk === "matig"){
       // bijisoleren levert weinig op (Milieu Centraal: ± 65 tot 120 m³ per jaar bij 5 cm): alleen nu als het dak toch open gaat
       const dik = s.dd >= 13;
-      iso.push({k:"dak", m2:s.md, laat:dik || !s.dv, t:"Dak bijisoleren", sub: dik ? "Met " + cm(s.dd) + " cm zit je waarschijnlijk al rond Rd 3,5: hier valt weinig te winnen" : s.dv ? "De pannen gaan er toch af: neem het dan mee, van buitenaf" : "Minder dringend: doe dit als het dak toch open moet",
-        rij:[["Subsidie","ISDE € 16,25 per m², maar alleen als de nieuwe laag zelf Rd 3,5 haalt. Minimaal 20 m²."]].concat(s.dd > 0 ? [["Nu","± " + cm(s.dd) + " cm is bij glas- of steenwol ongeveer Rd " + nl(s.dd * 0.27, 1) + ". Rd 3,5 is ± 13 cm wol of 8 à 9 cm PIR."]] : [], [["Natuur", natuurDak]], dik || s.ds === "plat" || s.ds === "zolder" ? [] : bespaar("dakMatig", "als er nu ± 5 cm isolatie in een schuin dak zit"))});
+      iso.push({k:"dak", m2:s.md, laat:dik || !s.dv, t:"Dak bijisoleren", sub: dik ? "Met " + kort(s.dd) + " cm zit je waarschijnlijk al rond Rd 3,5: hier valt weinig te winnen" : s.dv ? "De pannen gaan er toch af: neem het dan mee, van buitenaf" : "Minder dringend: doe dit als het dak toch open moet",
+        rij:[["Subsidie","ISDE € 16,25 per m², maar alleen als de nieuwe laag zelf Rd 3,5 haalt. Minimaal 20 m²."]].concat(s.dd > 0 ? [["Nu","± " + kort(s.dd) + " cm is bij glas- of steenwol ongeveer Rd " + nl(s.dd * 0.27, 1) + ". Rd 3,5 is ± 13 cm wol of 8 à 9 cm PIR."]] : [], [["Natuur", natuurDak]], dik || s.ds === "plat" || s.ds === "zolder" ? [] : bespaar("dakMatig", "als er nu ± 5 cm isolatie in een schuin dak zit"))});
     }
   }
   // de gemeente vergoedt tot en met 30 december 2026 alle kosten tot € 1.800: is er verder niets om nu te isoleren, dan loont het glas dat anders zou wachten wel
@@ -209,7 +212,6 @@ function advies(s, nu){
     if (doel) doel.rij.push(["Gemeente", (doel.laat ? "Je komt hiervoor wel in aanmerking: tot" : "Tot") + " € 1.800 voor al je isolatie samen, bovenop de ISDE. Vraag uiterlijk 30 december 2026 aan met de offerte; uitvoeren mag tot 12 maanden na de toekenning."]);
   }
   const isoRust = !app && !eerst.length && !nVraag;   // niets om nu aan de isolatie te doen: dan schuiven de latere stappen op naar "nu"
-  const isoKlaar = isoRust && !later.length;         // en ook niets meer voor later
 
   // indicatie in euro's met dezelfde rekenregels als de Rekenhulp, voor de aangeraden maatregelen waarvan de maat bekend is
   const maten = {}, soorten = eerst.filter(x => x.k).length;
@@ -234,15 +236,14 @@ function advies(s, nu){
     if (vraag.gevel) tips.push(["Buitenmuren", (!s.bj ? "" : s.bj < 1920 ? "Huizen van vóór 1920 hebben vaak geen spouw. " : s.bj < 1975 ? "Tot 1975 werd de spouw bij de bouw niet standaard gevuld; bij huizen uit deze tijd is hij vaak nog leeg. " : "Vanaf 1975 is de spouw bij de bouw meestal al gevuld. ") + "Een isolatiebedrijf of de energiecoach kan in de spouw kijken."]);
     // wat de bouwregels van toen eisten (RVO, Voorbeeldwoningen 2022): 1975 dak en gevel Rc 1,3, 1979 dubbel glas in de woonkamer,
     // 1983 vloer Rc 1,3, 1988 dak en gevel Rc 2,0, 1992 alles Rc 2,5, 2012 alles Rc 3,5
-    const bj = s.bj;
-    if (vraag.dak) tips.push(["Dak", (!bj ? "" : bj < 1965 ? "Vóór 1965 golden er geen eisen voor isolatie: ligt er iets, dan is dat later aangebracht. " : bj < 1975 ? "Voor huizen van 1965 tot 1975 golden wel eisen, maar naar de maatstaven van nu zijn ze niet goed geïsoleerd. " : bj < 1992 ? "Van 1975 tot 1992 werd het dak bij de bouw dun geïsoleerd (Rc 1,3, vanaf 1988 Rc 2,0): dat is \"matig\". " : bj < 2012 ? "Vanaf 1992 is het dak bij de bouw geïsoleerd tot Rc 2,5: kies \"goed\". " : "Vanaf 2012 is het dak bij de bouw geïsoleerd tot Rc 3,5 of meer: kies \"goed\". ") + "Kijk op zolder tussen de balken of achter het beschot of er isolatie zit en hoe dik die is."]);
-    if (vraag.vloer) tips.push(["Vloer", (!bj ? "" : bj < 1983 ? "Tot 1983 hoefde de vloer bij de bouw niet geïsoleerd te worden: is er later niets aan gedaan, dan is hij kaal. " : "Vanaf 1983 is de vloer bij de bouw geïsoleerd (eerst Rc 1,3, vanaf 1992 Rc 2,5). ") + "Kijk door het kruipluik of er iets tegen de onderkant van de vloer zit of op de bodem ligt."]);
-    if (vraag.glas) tips.push(["Glas", (!bj ? "" : bj < 1979 ? "Tot 1979 was dubbel glas niet verplicht: het eerste glas kan enkel glas zijn. " : bj < 1992 ? "Vanaf 1979 was dubbel glas in de woonkamer verplicht. " : "Huizen van 1992 en later hebben geen enkel glas meer; bij huizen tot 2005 is ongeveer de helft van het glas HR-glas of beter en de rest gewoon dubbel glas. ") + "Op de aluminium strip tussen de glasplaten staat een code met hr, hr+ of hr++. Staat er niets bij, dan is het waarschijnlijk gewoon dubbel glas."]);
-    if (bj && (vraag.dak || vraag.vloer || vraag.glas)) tips.push(["Bron","De bouwjaren hierboven komen uit de Voorbeeldwoningen 2022 van RVO. Ze zeggen wat er bij de bouw moest; wat er later is verbeterd zie je alleen in het huis zelf."]);
+    if (vraag.dak) tips.push(["Dak", (!s.bj ? "" : s.bj < 1965 ? "Vóór 1965 golden er geen eisen voor isolatie: ligt er iets, dan is dat later aangebracht. " : s.bj < 1975 ? "Voor huizen van 1965 tot 1975 golden wel eisen, maar naar de maatstaven van nu zijn ze niet goed geïsoleerd. " : s.bj < 1992 ? "Van 1975 tot 1992 werd het dak bij de bouw dun geïsoleerd (Rc 1,3, vanaf 1988 Rc 2,0): dat is \"matig\". " : s.bj < 2012 ? "Vanaf 1992 is het dak bij de bouw geïsoleerd tot Rc 2,5: kies \"goed\". " : "Vanaf 2012 is het dak bij de bouw geïsoleerd tot Rc 3,5 of meer: kies \"goed\". ") + "Kijk op zolder tussen de balken of achter het beschot of er isolatie zit en hoe dik die is."]);
+    if (vraag.vloer) tips.push(["Vloer", (!s.bj ? "" : s.bj < 1983 ? "Tot 1983 hoefde de vloer bij de bouw niet geïsoleerd te worden: is er later niets aan gedaan, dan is hij kaal. " : "Vanaf 1983 is de vloer bij de bouw geïsoleerd (eerst Rc 1,3, vanaf 1992 Rc 2,5). ") + "Kijk door het kruipluik of er iets tegen de onderkant van de vloer zit of op de bodem ligt."]);
+    if (vraag.glas) tips.push(["Glas", (!s.bj ? "" : s.bj < 1979 ? "Tot 1979 was dubbel glas niet verplicht: het eerste glas kan enkel glas zijn. " : s.bj < 1992 ? "Vanaf 1979 was dubbel glas in de woonkamer verplicht. " : "Huizen van 1992 en later hebben geen enkel glas meer; bij huizen tot 2005 is ongeveer de helft van het glas HR-glas of beter en de rest gewoon dubbel glas. ") + "Op de aluminium strip tussen de glasplaten staat een code met hr, hr+ of hr++. Staat er niets bij, dan is het waarschijnlijk gewoon dubbel glas."]);
+    if (s.bj && (vraag.dak || vraag.vloer || vraag.glas)) tips.push(["Bron","De bouwjaren hierboven komen uit de Voorbeeldwoningen 2022 van RVO. Ze zeggen wat er bij de bouw moest; wat er later is verbeterd zie je alleen in het huis zelf."]);
     tips.push(["Hulp","De gratis energiecoach loopt het met je na. Het energielabel van je huis staat op ep-online.nl."]);
     st.push({t:"Uitzoeken wat er al geïsoleerd is", sub: nVraag + (nVraag === 1 ? " bouwdeel staat" : " bouwdelen staan") + " nog op \"weet ik niet\"", w:"zoek", rij:tips});
   }
-  if (isoKlaar) st.push({t:"Isolatie", sub:"Volgens je schets op orde", w:"klaar", rij:[]});
+  if (isoRust && !later.length) st.push({t:"Isolatie", sub:"Volgens je schets op orde", w:"klaar", rij:[]});
 
   if (s.vn === "co2") st.push({t:"Ventilatie", sub:"CO₂-gestuurd of WTW: op orde", w:"klaar", rij:[]});
   else if (!app) st.push({t:"Ventilatie verbeteren", sub: eerst.length ? "Neem dit mee met de isolatie" : s.vn === "?" ? "Kijk of er een ventilatiebox hangt, vaak op zolder" : "Zonder nieuwe isolatie is hier geen subsidie voor", w: eerst.length ? "nu" : "later", rij:[["Waarom","Een goed geïsoleerd huis moet actief ventileren, anders krijg je vocht en schimmel."],["Subsidie","ISDE € 400 voor CO₂-gestuurde ventilatie of WTW, maar alleen samen met een isolatiemaatregel en aangevraagd binnen 24 maanden daarna."]]});
@@ -283,7 +284,7 @@ function advies(s, nu){
 
   // meldingen: boven de stappen alleen wat haast heeft of voor alles geldt, de rest eronder
   const top = [], meld = [];
-  if (gem === "ja") top.push(["no", "Gemeentelijke isolatiesubsidie: nog " + dagen + (dagen === 1 ? " dag" : " dagen"), "Je huis komt volgens je schets in aanmerking (" + (labelDG ? "energielabel " + s.lb : "gebouwd vóór 1992 met " + nOpen + " bouwdelen die nog geïsoleerd kunnen worden") + "): 100% van de kosten tot € 1.800. Vraag uiterlijk 30 december 2026 aan bij het <a href=\"https://nip.duurzaambouwloket.nl/hardenberg\">Duurzaam Bouwloket</a>, met een offerte. Bel 085 023 22 22 of er nog budget is."]);
+  if (gem === "ja") top.push(["no", "Gemeentelijke isolatiesubsidie: " + nogDagen(dagen), "Je huis komt volgens je schets in aanmerking (" + (labelDG ? "energielabel " + s.lb : "gebouwd vóór 1992 met " + nOpen + " bouwdelen die nog geïsoleerd kunnen worden") + "): 100% van de kosten tot € 1.800. Vraag uiterlijk 30 december 2026 aan bij het <a href=\"https://nip.duurzaambouwloket.nl/hardenberg\">Duurzaam Bouwloket</a>, met een offerte. Bel 085 023 22 22 of er nog budget is."]);
   else if (gem === "misschien") top.push(["warn", "Gemeentelijke isolatiesubsidie: misschien", "De regeling (tot € 1.800, aanvragen uiterlijk 30 december 2026) is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. Vul je bouwjaar, je label en de bouwdelen in die je nog niet weet."]);
   else if (gem === "klaar") top.push(["ok", "Gemeentelijke isolatiesubsidie", "Je label valt eronder, maar volgens je schets is er niets meer te isoleren."]);
   else if (gem === "voorbij") top.push(["warn", "Gemeentelijke isolatiesubsidie vervallen", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg; de ISDE loopt door."]);
@@ -337,7 +338,7 @@ function gedeeldeLengte(A, B){
 // doel: het pand van het adres; panden: de panden eromheen (het doel mag ertussen zitten). Geeft "app", "vrij", "twee", "hoek" of "tussen".
 function soortWoning(doel, panden){
   if (doel.n > 1) return "app";
-  const telt = p => p.n >= 1 && p.r.length && !/gesloopt|niet gerealiseerd|bouwvergunning|bouw gestart/i.test(p.st || "");
+  const telt = p => p.n >= 1 && !/gesloopt|niet gerealiseerd|bouwvergunning|bouw gestart/i.test(p.st || "");
   const alle = panden.filter(p => p !== doel && telt(p)).concat(doel);
   const buren = p => alle.filter(q => q !== p && gedeeldeLengte(p.r, q.r) >= BUUR_MIN);
   const b = buren(doel);
@@ -358,4 +359,4 @@ function matenUitPand(drie, soort){
     platDak: schuin + plat > 0 && plat / (schuin + plat) >= 0.8};
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = {ISDE, GROEP, WP, GEMEENTE_EIND, A_MEER, BESPAAR, KOSTEN, GASPRIJS, bereken, advies, gedeeldeLengte, soortWoning, matenUitPand};
+if (typeof module !== "undefined" && module.exports) module.exports = {ISDE, WP, A_MEER, KOSTEN, bereken, advies, gedeeldeLengte, soortWoning, matenUitPand};

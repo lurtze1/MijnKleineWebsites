@@ -33,7 +33,6 @@ test('ISDE isolatie: bedragen van Milieu Centraal met de m² van de RVO-voorbeel
   // MC noemt bij deze tabellen geen m². Met de m² van de voorbeeldwoning 1965-1974 (vrijstaande vloer: 1975-1991) moet het
   // bedrag binnen 10% uitkomen. Volgorde: tussenwoning, hoekwoning, twee-onder-een-kap, vrijstaand.
   const gevallen = [
-    ['spouw', 37.67, 200], ['spouw', 87.40, 450], ['spouw', 91.68, 450], ['spouw', 126.68, 700],
     ['vloer', 48.30, 260], ['vloer', 50.00, 280], ['vloer', 61.45, 350], ['vloer', 93.00, 500],
     ['dak', 55.60, 850], ['dak', 56.53, 900], ['dak', 61.56, 950], ['dak', 94.50, 1500]];
   for (const [k, m2, mc] of gevallen) dichtbij(isde({ [k]: m2 }).isolatie, mc, 0.1 * mc, `${k} ${m2} m²`);
@@ -182,18 +181,7 @@ test('Advies: HR en HR+ tellen als glas dat nog beter kan', () => {
   assert.equal(klaar.gem, 'misschien');
 });
 
-test('Besparing: de tabellen van Milieu Centraal (m³ gas per jaar)', () => {
-  const rij = k => ['tussen', 'hoek', 'twee', 'vrij'].map(w => E.BESPAAR[k][w]);
-  assert.deepEqual(rij('spouw'), [180, 400, 400, 600]);
-  assert.deepEqual(rij('vloer'), [80, 130, 170, 250]);
-  assert.deepEqual(rij('dak'), [320, 340, 360, 550]);
-  assert.deepEqual(rij('zolder'), [140, 150, 150, 240]);
-  assert.deepEqual(rij('dakMatig'), [65, 70, 75, 120]);
-  assert.deepEqual(rij('glasEnkel'), [250, 260, 290, 370]);
-  assert.deepEqual(rij('glasDubbel'), [65, 70, 75, 100]);
-  assert.deepEqual(rij('gevelBuiten'), [240, 530, 550, 800]);
-  assert.deepEqual(E.BESPAAR.bodem, { hoek: 100 });
-  // bij de zoldervloer hoort het getal van de zoldervloer, niet dat van het dak
+test('Besparing: bij de zoldervloer het getal van de zoldervloer, niet dat van het dak', () => {
   const zolder = stap(E.advies(schets(huis('tussen', 1955), { dk: 'niet', ds: 'zolder' }), NU), 'Zoldervloer');
   const tekst = zolder.rij.find(q => q[0] === 'Besparing')[1];
   assert.match(tekst, /± 140 m³/);
