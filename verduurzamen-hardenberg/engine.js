@@ -320,14 +320,15 @@ function gedeeldeLengte(A, B){
     const dx = (b[0] - a[0]) / len, dy = (b[1] - a[1]) / len;
     for (const rb of B) for (let j = 0; j + 1 < rb.length; j++){
       const c = rb[j], d = rb[j + 1];
-      // t: de plek langs de zijde van A, u: de afstand tot die zijde
+      // t: de plek langs de zijde van A; s: de afstand tot de lijn door die zijde, met teken. s loopt lineair met t.
       const t1 = (c[0] - a[0]) * dx + (c[1] - a[1]) * dy, t2 = (d[0] - a[0]) * dx + (d[1] - a[1]) * dy;
       if (Math.abs(t2 - t1) < 1e-9) continue;
-      const lo = Math.max(0, Math.min(t1, t2)), hi = Math.min(len, Math.max(t1, t2));
-      if (hi <= lo) continue;
-      const u1 = Math.abs((c[0] - a[0]) * dy - (c[1] - a[1]) * dx), u2 = Math.abs((d[0] - a[0]) * dy - (d[1] - a[1]) * dx);
-      const u = t => u1 + (u2 - u1) * (t - t1) / (t2 - t1);
-      if (u(lo) <= BUUR_TOL && u(hi) <= BUUR_TOL) som += hi - lo;
+      const s1 = (c[0] - a[0]) * dy - (c[1] - a[1]) * dx, s2 = (d[0] - a[0]) * dy - (d[1] - a[1]) * dx, k = (s2 - s1) / (t2 - t1);
+      let lo = Math.max(0, Math.min(t1, t2)), hi = Math.min(len, Math.max(t1, t2));
+      // alleen het stuk binnen BUUR_TOL telt: van een muur die iets schuin getekend is dus het deel dat dichtbij ligt
+      if (k){ const p = t1 - (BUUR_TOL + s1) / k, q = t1 + (BUUR_TOL - s1) / k; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q)); }
+      else if (Math.abs(s1) > BUUR_TOL) continue;
+      if (hi > lo) som += hi - lo;
     }
   }
   return som;

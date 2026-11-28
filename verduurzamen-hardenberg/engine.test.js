@@ -261,6 +261,12 @@ const pand = (x, y, b = 6, d = 9, n = 1) => ({ n, st: 'Pand in gebruik', r: [[[x
 test('Soort woning: buren tellen zoals het CBS', () => {
   const a = pand(0, 0), b = pand(6, 0), c = pand(12, 0), d = pand(18, 0);
   assert.equal(E.gedeeldeLengte(a.r, b.r), 9);
+  // een zijmuur die schuin getekend is (van 0 tot 30 cm ernaast): het deel binnen 15 cm telt, de helft van 9 m
+  const scheef = { n: 1, st: 'Pand in gebruik', r: [[[6, 0], [12, 0], [12, 9], [6.3, 9], [6, 0]]] };
+  assert.ok(Math.abs(E.gedeeldeLengte(a.r, scheef.r) - 4.5) < 0.01);
+  assert.equal(E.soortWoning(a, [a, scheef]), 'twee');
+  // een pand dat 20 cm verderop staat deelt niets
+  assert.equal(E.gedeeldeLengte(a.r, pand(6.2, 0).r), 0);
   assert.equal(E.soortWoning(a, [a, pand(100, 0)]), 'vrij');
   assert.equal(E.soortWoning(a, [a, b]), 'twee');
   assert.deepEqual([a, b, c].map(p => E.soortWoning(p, [a, b, c])), ['hoek', 'tussen', 'hoek']);
