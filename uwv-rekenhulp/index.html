@@ -6,14 +6,14 @@
 <link rel="stylesheet" href="../shared/site.css">
 <style>
 /* Basis: ../shared/site.css. Hier alleen wat de UWV-rekenhulp zelf nodig heeft. */
-[data-dom="grens"]{--green:#e8916b;--green-dark:#a9532f;--green-bg:#ffe5d8;--green-line:#f2bfa6;--green-top:#fff3ed}
-[data-dom="zw"]{--green:#5fb98c;--green-dark:#2a7550;--green-bg:#d8f2e5;--green-line:#a6dcc0;--green-top:#eefaf3}
-[data-dom="begrippen"]{--green:#9a80dd;--green-dark:#5f46a6;--green-bg:#ebe4fc;--green-line:#c9b9f2;--green-top:#f6f2fe}
+[data-dom="grens"]{--accent-top:var(--orange-50);--accent-bg:var(--orange-100);--accent-line:var(--orange-300);--accent:var(--orange-500);--accent-solid:var(--orange-600);--accent-text:var(--orange-700)}
+[data-dom="zw"]{--accent-top:var(--green-50);--accent-bg:var(--green-100);--accent-line:var(--green-300);--accent:var(--green-500);--accent-solid:var(--green-600);--accent-text:var(--green-700)}
+[data-dom="begrippen"]{--accent-top:var(--purple-50);--accent-bg:var(--purple-100);--accent-line:var(--purple-300);--accent:var(--purple-500);--accent-solid:var(--purple-600);--accent-text:var(--purple-700)}
 
-.blocks span:nth-child(1){background:linear-gradient(#ffd6c2,#eb9a76)}
-.blocks span:nth-child(3){background:linear-gradient(#c3ecd6,#6cc095)}
-.blocks span:nth-child(4){background:linear-gradient(#dcd1fa,#a58ce2)}
-.peil input{font:12px var(--font);border:1px solid #7f9db9;padding:1px 3px}
+.blocks span:nth-child(1){background:linear-gradient(var(--orange-100),var(--orange-400))}
+.blocks span:nth-child(3){background:linear-gradient(var(--green-100),var(--green-400))}
+.blocks span:nth-child(4){background:linear-gradient(var(--purple-100),var(--purple-400))}
+.peil input{font:12px var(--font);border:1px solid var(--control-line);padding:1px 3px}
 .peil .bad{color:var(--bad-ink);font-weight:bold}
 
 .lbl{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
@@ -21,41 +21,41 @@
 
 /* uitleg-bolletje: buiten het label, zodat het niet in de naam van het veld komt */
 details.tip{display:contents}
-details.tip summary{list-style:none;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--green);color:#fff;font:bold 10px/1 var(--font);cursor:pointer;flex:none}
+details.tip summary{list-style:none;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--accent-solid);color:#fff;font:bold 10px/1 var(--font);cursor:pointer;flex:none}
 details.tip summary::-webkit-details-marker{display:none}
-details.tip[open] summary{background:var(--green-dark)}
-.tiptext{font-weight:normal;font-size:11px;color:#333;background:#fffbe0;border:1px solid #e6d77a;padding:5px 7px;line-height:1.5;width:100%}
+details.tip[open] summary{background:var(--accent-text)}
+.tiptext{font-weight:normal;font-size:11px;color:var(--ink-soft);background:var(--yellow-50);border:1px solid var(--yellow-300);padding:5px 7px;line-height:1.5;width:100%}
 
 .uitleg ol li::before{text-decoration:underline}
 
 table.vt{width:100%}
 table.vt th,table.vt td{padding:4px 10px;text-align:right}
-table.vt thead th{background:linear-gradient(#f2f2f2,#dadada);font-weight:bold;text-align:center}
-table.vt tbody th{text-align:left;color:#333;background:#f4f4f4;font-weight:normal}
-table.vt tbody tr:nth-child(even) td{background:#fafafa}
+table.vt thead th{background:linear-gradient(var(--grey-100),var(--grey-300));font-weight:bold;text-align:center}
+table.vt tbody th{text-align:left;color:var(--ink-soft);background:var(--grey-100);font-weight:normal}
+table.vt tbody tr:nth-child(even) td{background:var(--grey-50)}
 table.vt td.bad{background:var(--bad-bg)!important;color:var(--bad-ink);font-weight:bold}
 table.vt td.good{background:var(--ok-bg)!important;color:var(--ok-ink);font-weight:bold}
 
 /* meter */
-.meter{position:relative;height:34px;margin:22px 4px 26px;border:1px solid #9a9a9a}
+.meter{position:relative;height:34px;margin:22px 4px 26px;border:1px solid var(--grey-500)}
 .meter .zone{position:absolute;top:0;bottom:0;border-left:2px dashed var(--bad)}
 .meter .zone span{position:absolute;top:-17px;left:-12px;font:bold 10px var(--font);color:var(--bad-ink)}
-.meter .mk{position:absolute;top:-3px;bottom:-3px;width:0;border-left:3px solid #222}
-.meter .mk.ghost{border-left:2px dotted #777}
+.meter .mk{position:absolute;top:-3px;bottom:-3px;width:0;border-left:3px solid var(--ink)}
+.meter .mk.ghost{border-left:2px dotted var(--grey-500)}
 .meter .lab{position:absolute;font:bold 10px var(--font);white-space:nowrap;background:#fff;padding:0 2px;transform:translateX(-50%)}
 .meter .lab.onder{top:37px}
-.meter .lab.boven{top:-17px;color:#555;font-weight:normal;background:transparent}
+.meter .lab.boven{top:-17px;color:var(--muted);font-weight:normal;background:transparent}
 .meter .tick{position:absolute;bottom:-15px;font:9px var(--font);color:var(--muted);transform:translateX(-50%)}
 
-details.huis{grid-column:1/-1;background:#fff;border:1px solid var(--green-line);padding:6px 10px}
-details.huis > summary{font-weight:bold;cursor:pointer;color:var(--green-dark)}
+details.huis{grid-column:1/-1;background:#fff;border:1px solid var(--accent-line);padding:6px 10px}
+details.huis > summary{font-weight:bold;cursor:pointer;color:var(--accent-text)}
 details.huis .form{margin-top:8px}
-.chart svg{width:100%;height:auto;display:block;background:#fff;border:1px solid #e3e3e3}
-.gl{stroke:#e6e6e6;stroke-width:1}
-.tl{fill:#555;font:10px var(--font)}
+.chart svg{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--grey-200)}
+.gl{stroke:var(--grey-200);stroke-width:1}
+.tl{fill:var(--muted);font:10px var(--font)}
 dl.glos{margin:0}
-dl.glos dt{font-weight:bold;color:var(--green-dark);padding:6px 10px 0}
-dl.glos dd{margin:0;padding:2px 10px 6px;border-bottom:1px solid #eee}
+dl.glos dt{font-weight:bold;color:var(--accent-text);padding:6px 10px 0}
+dl.glos dd{margin:0;padding:2px 10px 6px;border-bottom:1px solid var(--grey-100)}
 
 @media (max-width:560px){
   .fb{flex-wrap:wrap}
@@ -662,18 +662,18 @@ function tekenGrafiek(params, nu, u, sprong) {
   let lijnen = '';
   if (u.inkomenseis != null) {
     lijnen = `<line x1="${x(u.inkomenseis)}" x2="${x(u.inkomenseis)}" y1="${T}" y2="${H - B}" stroke="var(--bad)" stroke-dasharray="4 3"/><text class="tl" x="${x(u.inkomenseis) + 4}" y="${T + 10}">inkomenseis</text>` +
-      `<line x1="${x(params.rvcMaand)}" x2="${x(params.rvcMaand)}" y1="${T}" y2="${H - B}" stroke="#999" stroke-dasharray="2 3"/><text class="tl" x="${x(params.rvcMaand) + 4}" y="${T + 22}">RVC</text>`;
+      `<line x1="${x(params.rvcMaand)}" x2="${x(params.rvcMaand)}" y1="${T}" y2="${H - B}" stroke="var(--grey-500)" stroke-dasharray="2 3"/><text class="tl" x="${x(params.rvcMaand) + 4}" y="${T + 22}">RVC</text>`;
   }
   const label = `Grafiek: loon plus uitkering bij oplopend loon. Jij nu: ${eur(nu)} loon, ${eur(nu + u.bedrag)} totaal.` +
     (u.inkomenseis != null ? ` Inkomenseis ${eur(u.inkomenseis)}, RVC ${eur(params.rvcMaand)}.` : '') + (sprong ? ` Sprong bij de inkomenseis: ${eur(sprong)}.` : '');
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}">
     ${grid}${lijnen}
-    <path d="${pad('inkomen')}" fill="none" stroke="#aaa" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <path d="${pad('totaal')}" fill="none" stroke="var(--green-dark)" stroke-width="2.5"/>
+    <path d="${pad('inkomen')}" fill="none" stroke="var(--grey-400)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <path d="${pad('totaal')}" fill="none" stroke="var(--accent-text)" stroke-width="2.5"/>
     <circle cx="${x(nu)}" cy="${y(nu + u.bedrag)}" r="5" fill="var(--hover)" stroke="#fff" stroke-width="1.5"/>
     <text class="tl" x="${L + (W - L - Rr) / 2}" y="${H - 4}" text-anchor="middle">Je loon per maand (€, zoals UWV het telt)</text>
   </svg>
-  <p class="hint" style="margin:6px 0 0"><b style="color:var(--green-dark)">━</b> loon + uitkering &nbsp; <b style="color:#999">┅</b> alleen loon &nbsp; <b style="color:var(--hover)">●</b> jij nu. Waar de lijn plat loopt, levert meer verdienen je niets extra op; waar hij springt, maakt een paar euro veel verschil.</p>`;
+  <p class="hint" style="margin:6px 0 0"><b style="color:var(--accent-text)">━</b> loon + uitkering &nbsp; <b style="color:var(--grey-500)">┅</b> alleen loon &nbsp; <b style="color:var(--hover)">●</b> jij nu. Waar de lijn plat loopt, levert meer verdienen je niets extra op; waar hij springt, maakt een paar euro veel verschil.</p>`;
 }
 
 /* ---------- vaste tabs ---------- */
