@@ -303,7 +303,8 @@ function advies(s, nu){
 // ---------- soort woning uit de pandomtrekken van de BAG ----------
 // Zo deelt het CBS, met het Kadaster, eengezinswoningen in: buren zijn panden met minstens één verblijfsobject die een zijde
 // delen; schuren en garages zonder adres tellen niet mee. Geen buur is vrijstaand. Eén buur is een twee-onder-een-kap als de rij
-// uit twee panden bestaat, en anders een hoekwoning. Twee of meer buren is een tussenwoning.
+// uit twee panden bestaat, en anders een hoekwoning. Twee of meer buren is een tussenwoning. Meer dan één verblijfsobject in
+// het pand zelf is gestapeld: een appartement.
 // Een pand is hier {r: de buitenringen in meters, n: het aantal verblijfsobjecten, st: de status}.
 const BUUR_TOL = 0.15, BUUR_MIN = 1;   // zo dicht moeten twee zijden bij elkaar liggen, en zoveel meter moeten twee panden samen delen
 
@@ -329,8 +330,9 @@ function gedeeldeLengte(A, B){
   return som;
 }
 
-// doel: het pand van het adres; panden: de panden eromheen (het doel mag ertussen zitten). Geeft "vrij", "twee", "hoek" of "tussen".
+// doel: het pand van het adres; panden: de panden eromheen (het doel mag ertussen zitten). Geeft "app", "vrij", "twee", "hoek" of "tussen".
 function soortWoning(doel, panden){
+  if (doel.n > 1) return "app";
   const telt = p => p.n >= 1 && p.r.length && !/gesloopt|niet gerealiseerd|bouwvergunning|bouw gestart/i.test(p.st || "");
   const alle = panden.filter(p => p !== doel && telt(p)).concat(doel);
   const buren = p => alle.filter(q => q !== p && gedeeldeLengte(p.r, q.r) >= BUUR_MIN);
@@ -340,4 +342,16 @@ function soortWoning(doel, panden){
   return buren(b[0]).some(q => q !== doel) ? "hoek" : "twee";
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = {ISDE, GROEP, WP, GEMEENTE_EIND, A_MEER, BESPAAR, KOSTEN, GASPRIJS, bereken, advies, gedeeldeLengte, soortWoning};
+// ---------- maten uit de 3D BAG ----------
+// De 3D BAG geeft buitenmaten van het hele pand, inclusief aanbouwen. In een steekproef van 863 huizen in Hardenberg waren begane
+// grond en dak daardoor in doorsnee ruim een kwart groter dan bij de RVO-voorbeeldwoning van dezelfde grootte: daarom 80%. Van de
+// buitenmuur is op dezelfde manier ongeveer 45% dichte gevel bij een tussenwoning en 60% bij de andere soorten.
+// drie: de kenmerken van het pand uit de 3D BAG. Geeft de buitenmaten en wat daarvan wordt ingevuld (vloer, dak, gevel, plat dak).
+function matenUitPand(drie, soort){
+  const grond = drie.b3_opp_grond || 0, schuin = drie.b3_opp_dak_schuin || 0, plat = drie.b3_opp_dak_plat || 0, muur = drie.b3_opp_buitenmuur || 0;
+  const deelGevel = soort === "tussen" ? 0.45 : 0.6;
+  return {grond, schuin, plat, muur, deelGevel, vloer: Math.round(grond * 0.8), dak: Math.round((schuin + plat) * 0.8), gevel: Math.round(muur * deelGevel),
+    platDak: schuin + plat > 0 && plat / (schuin + plat) >= 0.8};
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = {ISDE, GROEP, WP, GEMEENTE_EIND, A_MEER, BESPAAR, KOSTEN, GASPRIJS, bereken, advies, gedeeldeLengte, soortWoning, matenUitPand};

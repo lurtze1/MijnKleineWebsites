@@ -522,11 +522,12 @@ function toonAdvies(){
 }
 
 // ---------- adres opzoeken: BAG via PDOK, maten uit de 3D BAG ----------
-// Alleen na een klik. Postcode en huisnummer gaan naar PDOK, het pandnummer naar de 3D BAG; het adres komt niet in de link.
+// Alleen na een klik. Postcode, huisnummer en de plek van het huis gaan naar PDOK, het pandnummer naar de 3D BAG en, als onze
+// server dat kan, het BAG-nummer van het adres naar onze eigen API voor het energielabel. Het adres komt niet in de link.
 const PDOK_ZOEK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free";
 const BAG_WFS = "https://service.pdok.nl/lv/bag/wfs/v2_0";
 const BAG_3D = "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.";
-const haal = async url => { const r = await fetch(url); if (!r.ok) throw new Error("http " + r.status); return r.json(); };
+const haal = async url => { const r = await fetch(url, {signal: AbortSignal.timeout(12000)}); if (!r.ok) throw new Error("http " + r.status); return r.json(); };
 const bagVraag = q => haal(BAG_WFS + "?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&" + q).then(j => j.features || []);
 // het verblijfsobject van een adres, met zijn plek op de kaart
 const bagAdres = id => bagVraag("typeName=bag:verblijfsobject&count=1&filter="
@@ -539,23 +540,41 @@ const bagPanden = (x, y) => bagVraag("typeName=bag:pand&count=1000&bbox=" + [x -
 const bagToon = (soort, kop, html) => { $("a_bag").innerHTML = `<div class="fb ${soort}"><div><b>${kop}</b> ${html}</div></div>`; };
 const bagFout = () => bagToon("no", "Opzoeken is niet gelukt.", "PDOK of de 3D BAG gaf geen antwoord. Probeer het later opnieuw, of vul de velden zelf in.");
 let adresKeuze = [];
+// beurt: een nieuwere opzoeking gaat voor; de oudere schrijft daarna niets meer.
+// ingevuld: wat de vorige opzoeking invulde. Bij een nieuw adres gaat dat terug naar leeg, behalve wat je daarna zelf hebt veranderd.
+let beurt = 0, ingevuld = {};
+function wisIngevuld(){
+  for (const id in ingevuld){
+    const e = $(id);
+    if (e.type === "checkbox"){ if (e.checked === ingevuld[id]) e.checked = e.defaultChecked; }
+    else if (e.value === ingevuld[id]){ if (e.tagName === "SELECT") e.selectedIndex = 0; else e.value = ""; }
+  }
+  ingevuld = {};
+}
+const wisAdres = () => { ["a_pc","a_hn"].forEach(k => $(k).value = ""); $("a_bag").innerHTML = ""; ingevuld = {}; beurt++; };
 // Het energielabel staat bij RVO (EP-Online). Dat kan alleen onze eigen server opvragen; /api/health zegt of die dat kan.
 const labelKan = fetch("../api/health").then(r => r.ok ? r.json() : {}).then(j => !!j.energielabel).catch(() => false);
 labelKan.then(k => { $("a_labelhint").hidden = !k; });
 const dagVoluit = s => new Date(s + "T12:00:00").toLocaleDateString("nl-NL", {day:"numeric", month:"long", year:"numeric"});
 
 async function zoekAdres(){
-  const pc = $("a_pc").value.toUpperCase().replace(/\s/g, ""), hn = $("a_hn").value.toLowerCase().replace(/[\s-]/g, ""), nr = (hn.match(/^\d+/) || [""])[0];
+  // het nummer is het begin van wat er getypt is: "12-3" is nummer 12 met toevoeging 3, niet nummer 123
+  const pc = $("a_pc").value.toUpperCase().replace(/\s/g, ""), ruw = $("a_hn").value.trim().toLowerCase(), nr = (ruw.match(/^\d+/) || [""])[0], hn = ruw.replace(/[\s-]/g, "");
   if (!/^\d{4}[A-Z]{2}$/.test(pc) || !nr) return bagToon("warn", "Vul een postcode en een huisnummer in.", "Bijvoorbeeld 7772 HZ en 1.");
+  const mijn = ++beurt;
   bagToon("warn", "Bezig met opzoeken…", "");
   try {
-    const z = await haal(PDOK_ZOEK + "?q=*:*&fq=type:adres&fq=postcode:" + pc + "&fq=huisnummer:" + nr + "&rows=50");
-    let docs = (z.response && z.response.docs) || [];
+    // per 100 en tot 1.000: op één huisnummer kunnen honderden adressen staan, bijvoorbeeld een park met toevoegingen
+    const pagina = start => haal(PDOK_ZOEK + "?q=*:*&fq=type:adres&fq=postcode:" + pc + "&fq=huisnummer:" + nr + "&rows=100&start=" + start).then(z => z.response || {});
+    let r = await pagina(0), docs = r.docs || [];
+    while (docs.length < r.numFound && docs.length < 1000 && (r.docs || []).length){ r = await pagina(docs.length); docs = docs.concat(r.docs || []); }
+    if (mijn !== beurt) return;
     // "12a" kiest precies dat adres; bestaat het niet, dan alles wat zo begint (12a-001, 12a-002), en anders alles op dat nummer
     const kaal = x => String(x).toLowerCase().replace(/[\s-]/g, "");
     const precies = docs.filter(d => kaal(d.huis_nlt) === hn), begin = docs.filter(d => kaal(d.huis_nlt).startsWith(hn));
     docs = precies.length ? precies : begin.length ? begin : docs;
     if (!docs.length) return bagToon("warn", "Geen adres gevonden.", "Controleer postcode en huisnummer, of vul de velden hieronder zelf in.");
+    if (docs.length > 25) return bagToon("warn", "Op dit huisnummer staan " + docs.length + " adressen.", (hn !== nr ? "Deze letter of toevoeging zit daar niet bij. " : "") + "Typ de letter of toevoeging zoals die in je adres staat, bijvoorbeeld 12a of 12-3.");
     if (docs.length > 1){   // meerdere letters of toevoegingen op dit huisnummer: laten kiezen
       adresKeuze = docs;
       return bagToon("warn", "Meerdere adressen op dit huisnummer.", "Kies het goede: " + docs.map((d, i) => `<button type="button" class="knop" data-adres="${i}">${esc(d.weergavenaam)}</button>`).join(""));
@@ -566,19 +585,24 @@ async function zoekAdres(){
 
 // d: een adres uit de PDOK Locatieserver. Vult in wat de registers weten en zegt erbij wat een schatting is.
 async function vulUitBag(d){
+  const mijn = ++beurt;
   bagToon("warn", "Bezig met opzoeken…", "");
-  const zet = (id, v) => { $(id).value = v; }, m2 = x => "± " + nl(Math.round(x), 0) + " m²", regels = [];
+  wisIngevuld();
+  // invullen en onthouden; een keuze die niet bestaat valt terug op de eerste optie
+  const zet = (id, v) => { const e = $(id); if (e.type === "checkbox") e.checked = v; else { e.value = v; if (e.selectedIndex < 0) e.selectedIndex = 0; } ingevuld[id] = e.type === "checkbox" ? e.checked : e.value; };
+  const m2 = x => "± " + nl(Math.round(x), 0) + " m²", regels = [];
   const buurt = d.buurtnaam || "", wp = d.woonplaatsnaam || "", hier = d.gemeentenaam === "Hardenberg";
   const pl = !hier ? "elders" : /verspreide huizen|buitengebied/i.test(buurt) ? "buiten" : wp === "Balkbrug" ? "balkbrug" : wp === "Mariënberg" ? "marienberg" : wp === "Hardenberg" && /centrum/i.test(buurt) ? "centrum" : "elders";
   zet("a_pl", pl);
   regels.push("<b>Plaats:</b> " + esc(wp) + (buurt ? ", buurt " + esc(buurt) : "") + (pl === "buiten" ? " (ingevuld als buitengebied)" : "") + ".");
   if (!hier){
-    $("a_hb").checked = false;
+    zet("a_hb", false);
     regels.push("<b>Let op:</b> dit adres ligt in de gemeente " + esc(d.gemeentenaam || "onbekend") + ". De Hardenbergse regelingen gelden daar niet; de landelijke wel.");
   }
 
   const isId = x => /^\d+$/.test(x || "");
   const adres = isId(d.adresseerbaarobject_id) ? await bagAdres(d.adresseerbaarobject_id) : null, vbo = adres && adres.properties;
+  if (mijn !== beurt) return;
   if (!vbo){
     toon();
     return bagToon("warn", esc(d.weergavenaam), "<ul><li>Voor dit adres staat geen gebouw in de BAG (bijvoorbeeld een standplaats of ligplaats).</li><li>" + regels.join("</li><li>") + "</li></ul>");
@@ -594,6 +618,7 @@ async function vulUitBag(d){
     haal(BAG_3D + pandId).then(j => { const o = Object.values(((j.feature || j).CityObjects) || {}).find(x => x.attributes && "b3_opp_grond" in x.attributes); return o ? o.attributes : null; }).catch(() => null),
     // undefined: niet op te vragen of mislukt; anders het antwoord van onze server (label: null als RVO er geen heeft)
     labelKan.then(k => k ? haal("../api/energielabel/" + d.adresseerbaarobject_id).catch(() => undefined) : undefined)]);
+  if (mijn !== beurt) return;
   const pand = panden.find(p => p.id === pandId) || null;
 
   // energielabel: alleen een geldig label wordt ingevuld; A+ en beter vallen onder "A of beter"
@@ -604,48 +629,40 @@ async function vulUitBag(d){
     } else { zet("a_lb", "?"); regels.push("<b>Energielabel:</b> het laatste label (" + esc(label.label) + ") is op " + dagVoluit(label.geldigTot) + " verlopen en is daarom niet ingevuld. Bron: EP-Online (RVO)."); }
   } else if (label){ zet("a_lb", "?"); regels.push("<b>Energielabel:</b> voor dit adres staat geen label in EP-Online (RVO)."); }
 
-  // soort woning: meer adressen in één pand is gestapeld; anders telt soortWoning (engine.js) de buren, zoals het CBS dat doet
-  const gestapeld = !!pand && pand.n > 1;
-  let soort = null;
+  // soort woning: soortWoning (engine.js) telt de adressen in het pand en de buren, zoals het CBS dat doet
+  const soort = wonen && pand && pand.r.length ? soortWoning(pand, panden) : null;
   if (!wonen){
     // geen woning: niets invullen
-  } else if (!pand || !pand.r.length){
+  } else if (!soort){
     regels.push("<b>Soort woning:</b> niet te bepalen: het pand is niet gevonden op de kaart van de BAG. Kies het hieronder zelf.");
-  } else if (gestapeld){
+  } else if (soort === "app"){
     zet("a_wt", "app");
     regels.push("<b>Soort woning:</b> in dit pand zitten " + esc(pand.n) + " adressen, dus ingevuld als appartement. Is het een huis met bijvoorbeeld een winkel of praktijk erbij, kies dan zelf het soort huis.");
   } else {
-    const wt = soort = soortWoning(pand, panden);
-    zet("a_wt", wt);
+    zet("a_wt", soort);
     // raken de huizen elkaar maar delen ze volgens de 3D BAG nauwelijks muur, dan zijn ze geschakeld, bijvoorbeeld via de garage
     const gedeeld = drie ? drie.b3_opp_scheidingsmuur || 0 : 0, buiten = drie ? drie.b3_opp_buitenmuur || 0 : 0;
-    const geschakeld = wt !== "vrij" && !!drie && gedeeld / (gedeeld + buiten || 1) < 0.1;
+    const geschakeld = soort !== "vrij" && !!drie && gedeeld / (gedeeld + buiten || 1) < 0.1;
     regels.push("<b>Soort woning:</b> " + {vrij:"vrijstaand: het pand raakt geen ander gebouw met een adres", twee:"twee-onder-een-kap: het pand deelt een zijde met één ander gebouw met een adres",
-      hoek:"hoekwoning: het pand staat aan het eind van een rij van drie of meer", tussen:"tussenwoning: het pand deelt aan twee of meer kanten een zijde met een ander gebouw met een adres"}[wt]
+      hoek:"hoekwoning: het pand staat aan het eind van een rij van drie of meer", tussen:"tussenwoning: het pand deelt aan twee of meer kanten een zijde met een ander gebouw met een adres"}[soort]
       + ". Zo deelt ook het CBS woningen in, uit de pandomtrekken van de BAG; schuren en garages zonder eigen adres tellen niet mee."
       + (geschakeld ? " De gedeelde muur is wel klein, bijvoorbeeld alleen via de garage. Voor isoleren lijkt het huis dan meer op een vrijstaande woning; kies die als dat beter past." : ""));
   }
 
-  // maten: alleen als het pand één woning is, anders zeggen ze niets over dit adres
-  if (wonen && drie && pand && !gestapeld){
-    const schuin = drie.b3_opp_dak_schuin || 0, plat = drie.b3_opp_dak_plat || 0, dak = schuin + plat, grond = drie.b3_opp_grond || 0;
-    // De 3D BAG geeft buitenmaten van het hele pand. In een steekproef van 863 huizen in Hardenberg waren begane grond en dak
-    // daardoor in doorsnee ruim een kwart groter dan bij de RVO-voorbeeldwoning van dezelfde grootte: daarom vullen we 80% in.
-    const DEEL = 0.8;
+  // maten: alleen als het pand één woning is, anders zeggen ze niets over dit adres. De vuistregels staan in matenUitPand (engine.js).
+  const maat = soort && soort !== "app" && drie ? matenUitPand(drie, soort) : null;
+  if (maat){
     $("a_meer").checked = true;
-    if (grond > 0) zet("a_mv", Math.round(grond * DEEL));
-    if (dak > 0) zet("a_md", Math.round(dak * DEEL));
-    if (dak > 0 && plat / dak >= 0.8) zet("a_ds", "plat");
-    regels.push("<b>Maten</b> uit de 3D BAG" + (drie.b3_pw_datum ? " (hoogtemeting uit " + esc(drie.b3_pw_datum) + ")" : "") + ": begane grond " + m2(grond) + " en dak " + m2(dak) + (schuin && plat ? " (" + m2(schuin) + " schuin, " + m2(plat) + " plat)" : plat ? " (plat)" : " (schuin)")
-      + ". Dat zijn buitenmaten van het hele pand, inclusief aanbouwen. Ingevuld bij de extra vragen onder \"Ik weet meer\" is 80% daarvan (" + m2(grond * DEEL) + " en " + m2(dak * DEEL) + "): de muren en onverwarmde aanbouwen isoleer je niet mee. Dat is een vuistregel; meet het na voor de offerte. Voor een zoldervloer geldt ongeveer dezelfde maat als voor de vloer.");
-    if (drie.b3_opp_buitenmuur > 0){
-      // Van de buitenmuur uit de 3D BAG is bij de RVO-voorbeeldwoning van dezelfde grootte ongeveer 45% dichte gevel bij een
-      // tussenwoning en 60% bij de andere soorten (steekproef van 863 huizen in Hardenberg); de rest is glas, deur of aanbouw.
-      const deel = soort === "tussen" ? 0.45 : 0.6;
-      zet("a_mg", Math.round(drie.b3_opp_buitenmuur * deel));
-      regels.push("<b>Buitenmuren:</b> " + m2(drie.b3_opp_buitenmuur) + " inclusief ramen en deuren. Ingevuld bij \"Buitenmuren: oppervlak\" is " + nl(deel * 100, 0) + "% daarvan (" + m2(drie.b3_opp_buitenmuur * deel) + ") als schatting van de dichte muur; meet het na voor de offerte.");
+    if (maat.vloer) zet("a_mv", maat.vloer);
+    if (maat.dak) zet("a_md", maat.dak);
+    if (maat.platDak) zet("a_ds", "plat");
+    regels.push("<b>Maten</b> uit de 3D BAG" + (drie.b3_pw_datum ? " (hoogtemeting uit " + esc(drie.b3_pw_datum) + ")" : "") + ": begane grond " + m2(maat.grond) + " en dak " + m2(maat.schuin + maat.plat) + (maat.schuin && maat.plat ? " (" + m2(maat.schuin) + " schuin, " + m2(maat.plat) + " plat)" : maat.plat ? " (plat)" : " (schuin)")
+      + ". Dat zijn buitenmaten van het hele pand, inclusief aanbouwen. Ingevuld bij de extra vragen onder \"Ik weet meer\" is 80% daarvan (" + m2(maat.vloer) + " en " + m2(maat.dak) + "): de muren en onverwarmde aanbouwen isoleer je niet mee. Dat is een vuistregel; meet het na voor de offerte. Voor een zoldervloer geldt ongeveer dezelfde maat als voor de vloer.");
+    if (maat.gevel){
+      zet("a_mg", maat.gevel);
+      regels.push("<b>Buitenmuren:</b> " + m2(maat.muur) + " inclusief ramen en deuren. Ingevuld bij \"Buitenmuren: oppervlak\" is " + nl(maat.deelGevel * 100, 0) + "% daarvan (" + m2(maat.gevel) + ") als schatting van de dichte muur; meet het na voor de offerte.");
     }
-  } else if (wonen && !drie && pand && !gestapeld) regels.push("<b>Maten:</b> dit pand staat niet in de 3D BAG; vul ze zo nodig zelf in.");
+  } else if (soort && soort !== "app") regels.push("<b>Maten:</b> dit pand staat niet in de 3D BAG; vul ze zo nodig zelf in.");
 
   regels.push("<b>Niet op te zoeken:</b> wat er al geïsoleerd is, welk glas er zit, de ventilatie en de leeftijd van de ketel staan in geen register." + (label === undefined ? " Het energielabel vind je op <a href=\"https://www.ep-online.nl\">ep-online.nl</a>." : "") + " Vul die hieronder zelf in.");
   toon();
@@ -728,7 +745,7 @@ $("aform").addEventListener("input", toon);
 // op de telefoon zijn de tabs lang: een knop om terug te gaan naar de tabbalk
 addEventListener("scroll", () => { $("omhoog").hidden = scrollY < 600; }, {passive:true});
 $("omhoog").onclick = () => $("topics").scrollIntoView({behavior:"smooth", block:"start"});
-$("a_wis").onclick = () => { A_NUM.concat(["a_pc","a_hn"]).forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); $("a_bag").innerHTML = ""; toon(); };
+$("a_wis").onclick = () => { A_NUM.forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); wisAdres(); toon(); };
 $("a_zoek").onclick = zoekAdres;
 ["a_pc","a_hn"].forEach(k => $(k).addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); zoekAdres(); } }));
 $("a_bag").addEventListener("click", e => { const b = e.target.closest("[data-adres]"); if (b) vulUitBag(adresKeuze[+b.dataset.adres]).catch(bagFout); });
@@ -741,7 +758,7 @@ $("wis").onclick = () => { NUM.forEach(k => $(k).value = ""); CHK.forEach(k => $
 
 tab(leesHash() || "stappen");
 toon();
-addEventListener("hashchange", () => { tab(leesHash() || "stappen"); toon(); });
+addEventListener("hashchange", () => { wisAdres(); tab(leesHash() || "stappen"); toon(); });   // het opgezochte adres hoort niet bij een andere berekening
 </script>
 <script src="../shared/account.js" data-tool="verduurzamen"></script>
 </html>
