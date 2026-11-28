@@ -7,7 +7,8 @@ process.umask(0o077); // database en kopieën alleen leesbaar voor deze gebruike
 
 const DATA = process.env.DATA_DIR || '/data';
 const log = (...a) => console.log(new Date().toISOString(), ...a); // nooit adressen of namen loggen
-const app = maakApp({ dbPad: path.join(DATA, 'kleinewebsites.db'), dbSleutel: process.env.DB_KEY, geheim: process.env.SERVER_SECRET, log });
+// EP_ONLINE_KEY is optioneel: de sleutel van RVO waarmee de API energielabels kan opvragen (zie README).
+const app = maakApp({ dbPad: path.join(DATA, 'kleinewebsites.db'), dbSleutel: process.env.DB_KEY, geheim: process.env.SERVER_SECRET, log, epSleutel: process.env.EP_ONLINE_KEY || '' });
 
 const server = http.createServer(app.handler);
 server.requestTimeout = 15000; server.headersTimeout = 10000;

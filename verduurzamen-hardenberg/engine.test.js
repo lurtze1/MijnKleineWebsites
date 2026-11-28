@@ -191,12 +191,68 @@ test('Besparing: de tabellen van Milieu Centraal (m³ gas per jaar)', () => {
   assert.deepEqual(rij('dakMatig'), [65, 70, 75, 120]);
   assert.deepEqual(rij('glasEnkel'), [250, 260, 290, 370]);
   assert.deepEqual(rij('glasDubbel'), [65, 70, 75, 100]);
-  assert.deepEqual(['tussen', 'hoek', 'twee', 'vrij'].map(w => E.KOSTEN_HR[w]), [4400, 4700, 5500, 7000]);
+  assert.deepEqual(rij('gevelBuiten'), [240, 530, 550, 800]);
+  assert.deepEqual(E.BESPAAR.bodem, { hoek: 100 });
   // bij de zoldervloer hoort het getal van de zoldervloer, niet dat van het dak
   const zolder = stap(E.advies(schets(huis('tussen', 1955), { dk: 'niet', ds: 'zolder' }), NU), 'Zoldervloer');
   const tekst = zolder.rij.find(q => q[0] === 'Besparing')[1];
   assert.match(tekst, /± 140 m³/);
   assert.doesNotMatch(tekst, /320/);
+});
+
+test('Kosten: de tabellen van Milieu Centraal, en de terugverdientijd die we eruit rekenen', () => {
+  // kosten min de subsidie voor één maatregel is het bedrag dat Milieu Centraal "netto" noemt
+  const netto = k => ['tussen', 'hoek', 'twee', 'vrij'].filter(w => E.KOSTEN[k][w]).map(w => E.KOSTEN[k][w][0] - E.KOSTEN[k][w][1]);
+  assert.deepEqual(netto('spouw'), [600, 1350, 1450, 2000]);
+  assert.deepEqual(netto('vloer'), [1890, 1960, 2550, 3700]);
+  assert.deepEqual(netto('bodem'), [1450]);
+  assert.deepEqual(netto('dak'), [5150, 5600, 5550, 8500]);
+  assert.deepEqual(netto('zolder'), [2950, 3040, 3230, 5240]);
+  assert.deepEqual(netto('hr'), [3900, 4150, 4900, 6250]);
+  assert.deepEqual(netto('triple'), [16700, 17600, 19300, 24600]);
+  assert.deepEqual(netto('gevelBuiten'), [9200, 21250, 22150, 31400]);
+  // die subsidie klopt met onze eigen ISDE-som over het geveloppervlak dat Milieu Centraal noemt (39, 88, 90 en 129 m²)
+  for (const [w, m2] of [['tussen', 39], ['hoek', 88], ['twee', 90], ['vrij', 129]]) {
+    dichtbij(isde({ spouw: m2 }).isolatie, E.KOSTEN.spouw[w][1], 30, `spouw ${w}`);
+    dichtbij(isde({ gevel: m2 }).isolatie, E.KOSTEN.gevelBuiten[w][1], 60, `gevel ${w}`);
+  }
+  // in het advies, voor de tussenwoning van 1965-1974: kosten, bedrag na subsidie en de jaren
+  const r = E.advies(schets(huis('tussen', 1970)), NU);
+  const kost = begin => stap(r, begin).rij.find(q => q[0] === 'Kosten')[1];
+  assert.match(kost('Spouwmuur'), /€ 800 .*€ 600\. .*± 2,5 jaar/);
+  assert.match(kost('Vloer'), /€ 2\.150 .*± 17 jaar/);
+  assert.match(kost('Glas'), /€ 4\.400 .*± 44 jaar/);
+});
+
+test('Advies: wat alleen bij onderhoud loont, wacht daarop', () => {
+  const h = huis('hoek', 1935);
+  // een plat dak: de kosten zitten in de dakbedekking, dus pas als die vervangen wordt
+  const plat = E.advies(schets(h, { ds: 'plat' }), NU);
+  assert.equal(stap(plat, 'Plat dak').w, 'later');
+  assert.match(stap(plat, 'Plat dak').rij.find(q => q[0] === 'Kosten')[1], /€ 19\.000 .*dakbedekking/);
+  assert.equal(stap(E.advies(schets(h, { ds: 'plat', dv: true }), NU), 'Plat dak').w, 'nu');
+  // een gevel zonder spouw: 40% meer besparing dan bij een spouwmuur, maar € 23.000 aan de buitenkant
+  const massief = stap(E.advies(schets(h, { gv: 'massief' }), NU), 'Gevel isoleren');
+  assert.equal(massief.w, 'later');
+  assert.match(massief.rij.find(q => q[0] === 'Besparing')[1], /± 530 m³ .*± 742 m³/);
+  assert.match(massief.rij.find(q => q[0] === 'Kosten')[1], /€ 23\.000 .*± 21 jaar/);
+});
+
+test('Advies: bij "weet ik niet" een tip op bouwjaar (bouwregels volgens RVO)', () => {
+  const tips = bj => Object.fromEntries(stap(E.advies(schets(huis('tussen', 1970), { bj, gv: '?', dk: '?', vl: '?', gl: '?' }), NU), 'Uitzoeken').rij);
+  assert.match(tips(1960).Dak, /^Vóór 1965 golden er geen eisen/);
+  assert.match(tips(1970).Dak, /^Voor huizen van 1965 tot 1975 golden wel eisen/);
+  assert.match(tips(1970).Vloer, /^Tot 1983 hoefde de vloer/);
+  assert.match(tips(1970).Glas, /^Tot 1979 was dubbel glas niet verplicht/);
+  assert.match(tips(1985).Dak, /Rc 1,3, vanaf 1988 Rc 2,0/);
+  assert.match(tips(1985).Vloer, /^Vanaf 1983 is de vloer/);
+  assert.match(tips(1985).Glas, /^Vanaf 1979 was dubbel glas in de woonkamer verplicht/);
+  assert.match(tips(1998).Dak, /Rc 2,5/);
+  assert.match(tips(2014).Dak, /Rc 3,5/);
+  assert.match(tips(1998).Bron, /Voorbeeldwoningen 2022 van RVO/);
+  // zonder bouwjaar alleen het praktische deel
+  assert.match(tips(0).Dak, /^Kijk op zolder/);
+  assert.equal(tips(0).Bron, undefined);
 });
 
 // een rechthoekig pand met de linkeronderhoek op (x, y), b meter breed en d meter diep

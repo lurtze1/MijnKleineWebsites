@@ -3,3 +3,5 @@ node_modules/
 *.db
 *.db-wal
 *.db-shm
+# lokale instellingen van Claude Code
+.claude/

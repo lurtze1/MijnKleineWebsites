@@ -10,7 +10,7 @@ const { maakApp } = require('./app.js');
 
 const root = path.resolve(__dirname, '..');
 const dbPad = path.join(process.env.DEV_DATA || fs.mkdtempSync(path.join(os.tmpdir(), 'kw-dev-')), 'dev.db');
-const app = maakApp({ dbPad, dbSleutel: 'de'.repeat(32), geheim: 'alleen-voor-lokaal-uitproberen-'.repeat(2), argon: { memory: 19456, passes: 2 }, log: console.log });
+const app = maakApp({ dbPad, dbSleutel: 'de'.repeat(32), geheim: 'alleen-voor-lokaal-uitproberen-'.repeat(2), argon: { memory: 19456, passes: 2 }, log: console.log, epSleutel: process.env.EP_ONLINE_KEY || '' });
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'application/javascript', '.md': 'text/plain', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
 http.createServer((req, res) => {

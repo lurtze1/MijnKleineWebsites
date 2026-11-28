@@ -218,3 +218,45 @@ test('backup maakt een versleutelde kopie', async () => {
   assert.ok(fs.statSync(f).size > 0);
   assert.notEqual(fs.readFileSync(f).subarray(0, 15).toString(), 'SQLite format 3');
 });
+
+test('energielabel: doorgeefluik naar EP-Online, zonder iets te bewaren of te loggen', async () => {
+  const NR = '0160010000035744';
+  // zonder sleutel staat het uit, en /health zegt dat erbij
+  const c = klant();
+  assert.equal((await c('GET', '/health')).energielabel, false);
+  assert.equal((await c('GET', '/energielabel/' + NR)).error, 'niet_ingesteld');
+
+  // met sleutel: een tweede app, met een nagemaakte EP-Online erachter
+  const gevraagd = [], gelogd = [];
+  let antwoord = () => ({ status: 404, ok: false, json: async () => ({}) });
+  const haal = async (url, opt) => { gevraagd.push([url, opt.headers.Authorization]); return antwoord(); };
+  const app2 = maakApp({ dbPad: path.join(map, 'label.db'), dbSleutel, geheim: crypto.randomBytes(32).toString('hex'), nu: () => klok, argon: { memory: 64, passes: 1 }, limietFactor: 1000, epSleutel: 'proefsleutel', haal, log: (...a) => gelogd.push(a.join(' ')) });
+  const s2 = http.createServer(app2.handler);
+  await new Promise((ok) => s2.listen(0, '127.0.0.1', ok));
+  const vraag = async (pad) => { const r = await fetch(`http://127.0.0.1:${s2.address().port}/api${pad}`); return { status: r.status, ...(await r.json()) }; };
+  try {
+    assert.equal((await vraag('/health')).energielabel, true);
+    // geen label bekend bij RVO
+    assert.deepEqual(await vraag('/energielabel/' + NR), { status: 200, label: null });
+    assert.deepEqual(gevraagd[0], ['https://public.ep-online.nl/api/v5/PandEnergielabel/AdresseerbaarObject/' + NR, 'proefsleutel']);
+    // de laatst geregistreerde telt, en alleen deze vier velden gaan door naar de browser
+    antwoord = () => ({ status: 200, ok: true, json: async () => [
+      { Energieklasse: 'F', Registratiedatum: '2012-05-01T00:00:00', Geldig_tot: '2022-05-01T00:00:00', Postcode: '1234AB' },
+      { Energieklasse: 'C', Registratiedatum: '2023-02-10T00:00:00', Geldig_tot: '2033-02-10T00:00:00', Certificaathouder: 'iemand' }] });
+    assert.deepEqual(await vraag('/energielabel/' + NR), { status: 200, label: 'C', geregistreerd: '2023-02-10', geldigTot: '2033-02-10', geldig: true });
+    // een verlopen label komt terug als niet geldig (de klok van de test staat op 17 november 2026)
+    antwoord = () => ({ status: 200, ok: true, json: async () => [{ Energieklasse: 'A+', Registratiedatum: '2014-01-05T00:00:00', Geldig_tot: '2024-01-05T00:00:00' }] });
+    assert.deepEqual(await vraag('/energielabel/' + NR), { status: 200, label: 'A+', geregistreerd: '2014-01-05', geldigTot: '2024-01-05', geldig: false });
+    // onzin van de bron of van de vrager
+    antwoord = () => ({ status: 200, ok: true, json: async () => [{ Energieklasse: '<script>', Registratiedatum: '2023-02-10' }] });
+    assert.equal((await vraag('/energielabel/' + NR)).label, null);
+    assert.equal((await vraag('/energielabel/12a')).error, 'ongeldig');
+    assert.equal((await vraag('/energielabel/' + NR + '9')).error, 'ongeldig');
+    // de bron doet het niet: een nette foutcode, en het nummer komt niet in het log
+    antwoord = () => ({ status: 401, ok: false, json: async () => ({}) });
+    assert.deepEqual(await vraag('/energielabel/' + NR), { status: 502, error: 'bron_fout' });
+    antwoord = () => { throw new Error('time-out'); };
+    assert.deepEqual(await vraag('/energielabel/' + NR), { status: 502, error: 'bron_onbereikbaar' });
+    assert.ok(gelogd.length > 0 && gelogd.every((r) => !r.includes(NR)));
+  } finally { s2.close(); app2.sluit(); }
+});

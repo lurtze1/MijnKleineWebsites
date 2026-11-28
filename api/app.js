@@ -35,7 +35,10 @@ function totp(geheim, stap) {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
 }
 
-function maakApp({ dbPad, dbSleutel, geheim, nu = () => Date.now(), argon = { memory: 19456, passes: 2 }, log = () => {}, limietFactor = 1 }) {
+// Energielabels staan bij RVO in EP-Online. Dat vraagt een persoonlijke sleutel en laat browsers niet rechtstreeks toe.
+const EP_ONLINE = 'https://public.ep-online.nl/api/v5/PandEnergielabel/AdresseerbaarObject/';
+
+function maakApp({ dbPad, dbSleutel, geheim, nu = () => Date.now(), argon = { memory: 19456, passes: 2 }, log = () => {}, limietFactor = 1, epSleutel = '', haal = (...a) => fetch(...a) }) {
   if (!/^[0-9a-f]{64}$/i.test(dbSleutel || '')) throw new Error('DB_KEY moet 64 hex-tekens zijn');
   if (!geheim || geheim.length < 32) throw new Error('SERVER_SECRET ontbreekt of is te kort');
 
@@ -150,7 +153,29 @@ function maakApp({ dbPad, dbSleutel, geheim, nu = () => Date.now(), argon = { me
 
   // ---------- routes ----------
   const routes = {
-    'GET /health': async () => ({ ok: true }),
+    'GET /health': async () => ({ ok: true, energielabel: !!epSleutel }),
+
+    // Het energielabel van één adres (BAG-nummer van het verblijfsobject), voor "adres opzoeken" bij verduurzamen.
+    // Doorgeefluik naar EP-Online: het nummer gaat naar RVO en een paar velden komen terug. Er wordt niets bewaard
+    // en het nummer komt niet in het log. Zonder EP_ONLINE_KEY staat dit uit; /health zegt dat erbij.
+    'GET /energielabel/:id': async (req) => {
+      if (!epSleutel) throw new Fout(503, 'niet_ingesteld');
+      rem('label', req.adres, 30, 5 * 60e3);
+      if (!/^\d{16}$/.test(req.id)) throw new Fout(400, 'ongeldig');
+      let r;
+      try { r = await haal(EP_ONLINE + req.id, { headers: { Authorization: epSleutel, Accept: 'application/json' }, signal: AbortSignal.timeout(8000) }); }
+      catch { throw new Fout(502, 'bron_onbereikbaar'); }
+      if (r.status === 404) return { label: null }; // EP-Online: "geen informatie gevonden"
+      if (!r.ok) { log('energielabel: EP-Online antwoordt', r.status); throw new Fout(502, 'bron_fout'); }
+      let lijst; try { lijst = await r.json(); } catch { throw new Fout(502, 'bron_fout'); }
+      // Er kunnen meer registraties zijn; de laatst geregistreerde telt. Alleen deze velden gaan door naar de browser.
+      const dag = (s) => (typeof s === 'string' && /^\d{4}-\d\d-\d\d/.test(s) ? s.slice(0, 10) : null);
+      const labels = (Array.isArray(lijst) ? lijst : []).filter((x) => x && /^[A-G]\+{0,4}$/.test(x.Energieklasse || '') && dag(x.Registratiedatum))
+        .sort((a, b) => (a.Registratiedatum < b.Registratiedatum ? 1 : -1));
+      if (!labels.length) return { label: null };
+      const x = labels[0], tot = dag(x.Geldig_tot);
+      return { label: x.Energieklasse, geregistreerd: dag(x.Registratiedatum), geldigTot: tot, geldig: !tot || tot >= new Date(nu()).toISOString().slice(0, 10) };
+    },
 
     // Het zout is nodig om in de browser de sleutel af te leiden. Onbekende namen krijgen een vast nep-zout,
     // zodat je hiermee niet kunt nagaan welke namen bestaan.
@@ -304,8 +329,9 @@ function maakApp({ dbPad, dbSleutel, geheim, nu = () => Date.now(), argon = { me
     try {
       const pad = new URL(req.url, 'http://x').pathname.replace(/^\/api/, '');
       let sleutel = `${req.method} ${pad}`;
-      const m = pad.match(/^\/items\/([^/]+)$/); if (m) { req.id = m[1]; sleutel = `${req.method} /items/:id`; }
+      const m = pad.match(/^\/(items|energielabel)\/([^/]+)$/); if (m) { req.id = m[2]; sleutel = `${req.method} /${m[1]}/:id`; }
       const route = routes[sleutel]; if (!route) throw new Fout(404, 'bestaat_niet');
+      req.route = sleutel; // voor het log: de route, zonder het nummer erin
       // Alleen om te begrenzen; zie rem(). Achter Cloudflare staat het adres van de bezoeker in deze kop.
       req.adres = req.headers['cf-connecting-ip'] || req.headers['x-real-ip'] || req.socket.remoteAddress || '?';
       rem('alles', req.adres, 600, 5 * 60e3);
@@ -327,7 +353,7 @@ function maakApp({ dbPad, dbSleutel, geheim, nu = () => Date.now(), argon = { me
       if (sleutel === 'POST /register') status = 201;
     } catch (e) {
       if (e instanceof Fout) { status = e.status; uit = { error: e.code, ...e.extra }; }
-      else { status = 500; uit = { error: 'serverfout' }; log('fout', req.method, String(req.url).split('?')[0], e && e.message); }
+      else { status = 500; uit = { error: 'serverfout' }; log('fout', req.route || `${req.method} ${String(req.url).split('?')[0]}`, e && e.message); }
     }
     res.statusCode = status; res.end(JSON.stringify(uit));
   }

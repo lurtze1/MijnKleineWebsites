@@ -5,7 +5,7 @@ Losse, kleine websites. Elke map is één site met een eigen `index.html`, zonde
 | Site | Wat het is |
 |---|---|
 | [`uwv-rekenhulp/`](uwv-rekenhulp/) | Rekenhulp voor de WIA (WGA/IVA) en Ziektewet. Hoe dicht zit je bij de 65%-grens, wat krijg je per maand bij werken naast je uitkering, en hoe zitten no-riskpolis en doelgroepregister in elkaar. Met uitleg bij elk veld en bronnen in `docs/research/`. Rekentests: `node --test uwv-rekenhulp/engine.test.js`. |
-| [`verduurzamen-hardenberg/`](verduurzamen-hardenberg/) | Huis verduurzamen in de gemeente Hardenberg: stappenplan (isoleren → zonnepanelen → eigen stroom zelf gebruiken → hybride → batterij), subsidies (gemeente + ISDE), leningen (Warmtefonds), een rekenhulp voor de subsidiebedragen, de regels die eraan komen en een tab "Mijn situatie" waar je je huis schetst en de volgende stap krijgt. Die tab kan op verzoek bouwjaar, plaats, soort woning en maten opzoeken bij PDOK (BAG) en de 3D BAG; dat is het enige wat de pagina zelf naar buiten stuurt. Stand november 2026, met bronnen per onderdeel. De rekenregels en het advies staan in `engine.js`; de tests rekenen ze na met openbare voorbeeldhuizen (Milieu Centraal, RVO, CBS): `node --test verduurzamen-hardenberg/engine.test.js`. |
+| [`verduurzamen-hardenberg/`](verduurzamen-hardenberg/) | Huis verduurzamen in de gemeente Hardenberg: stappenplan (isoleren → zonnepanelen → eigen stroom zelf gebruiken → hybride → batterij), subsidies (gemeente + ISDE), leningen (Warmtefonds), een rekenhulp voor de subsidiebedragen, de regels die eraan komen en een tab "Mijn situatie" waar je je huis schetst en de volgende stap krijgt. Die tab kan op verzoek bouwjaar, plaats, soort woning en maten opzoeken bij PDOK (BAG) en de 3D BAG, en het energielabel via de eigen API bij RVO (zie [Energielabel opzoeken](#energielabel-opzoeken)); dat is het enige wat de pagina zelf naar buiten stuurt. Stand november 2026, met bronnen per onderdeel. De rekenregels en het advies staan in `engine.js`; de tests rekenen ze na met openbare voorbeeldhuizen (Milieu Centraal, RVO, CBS): `node --test verduurzamen-hardenberg/engine.test.js`. |
 | [`rekentrainer/`](rekentrainer/) | Oefenen voor het rekenexamen 3F (mbo). Steeds nieuwe sommen in de vier examendomeinen (getallen, verhoudingen, meten & meetkunde, verbanden), met uitleg per stap en een onderwerpkiezer. |
 
 ## Gedeelde stijl
@@ -54,6 +54,18 @@ Twee dingen om te bewaren buiten de server:
 - **De database**: volume `rekenen_data`, met elke dag een versleutelde kopie in `backup/` (de laatste 7). Die kopieën staan op dezelfde schijf; kopieer ze af en toe ergens anders heen.
 
 Tests: `node --test api/app.test.js` (draait de echte API met dezelfde cryptocode als de browser).
+
+## Energielabel opzoeken
+
+Bij verduurzamen kan "adres opzoeken" ook het energielabel invullen. Dat staat bij RVO in EP-Online, en daar kan een browser niet rechtstreeks bij: er is een persoonlijke sleutel voor nodig. De API geeft het daarom door (`GET /api/energielabel/<BAG-nummer van het adres>`): het nummer gaat naar RVO, en het label, de registratiedatum en de geldigheid komen terug. Er wordt niets bewaard en het nummer komt niet in het log.
+
+Zonder sleutel staat dit uit (`/api/health` zegt dat erbij) en verwijst de pagina naar ep-online.nl. Aanzetten:
+
+1. Vraag een gratis sleutel aan op [apikey.ep-online.nl](https://apikey.ep-online.nl). De sleutel is persoonlijk en mag niet gedeeld worden; een sleutel die een jaar niet gebruikt is, vervalt.
+2. Zet `EP_ONLINE_KEY=<sleutel>` in `/opt/stacks/.kleinewebsites/env`.
+3. Maak de container opnieuw aan, in `/opt/stacks/rekenen`: `docker compose up -d --force-recreate api`.
+
+Lokaal uitproberen kan met dezelfde variabele: `EP_ONLINE_KEY=<sleutel> node dev.js`.
 
 ## Online zetten
 
