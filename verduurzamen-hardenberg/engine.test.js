@@ -281,3 +281,121 @@ test('Soort woning: buren tellen zoals het CBS', () => {
   const om = pand(6, 0); om.r[0].reverse();
   assert.equal(E.soortWoning(a, [a, om]), 'twee');
 });
+
+test('Rekenhulp: 2027, gedeelde maxima, ventilatie en de gemeente', () => {
+  // de bedragen van 2027 (Staatscourant 2026, 40906)
+  const j27 = v => E.bereken(Object.assign({ jaar: 2027 }, v), NU);
+  assert.equal(j27({ spouw: 50 }).isolatie, 50 * 6);
+  assert.equal(j27({ hr: 10 }).isolatie, 10 * 30);
+  assert.equal(j27({ triple: 10 }).isolatie, 10 * 55);
+  assert.equal(j27({ wp: true, kw: 5, appp: true, slim: true }).wp, 1025 + 5 * 120 + 250 + 200);
+  // dak en zolder delen 200 m², vloer en bodem 130 m², al het glas 45 m²; het duurste telt eerst
+  const m2 = v => isde(v).regels.map(r => r[1].split(' m²')[0]);
+  assert.deepEqual(m2({ dak: 150, zolder: 150 }), ['150', '50']);
+  assert.deepEqual(m2({ vloer: 100, bodem: 100 }), ['100', '30']);
+  assert.deepEqual(m2({ triple: 30, hr: 30 }), ['30', '15']);
+  // het minimum geldt voor de groep: 12 m² dak en 12 m² zoldervloer halen samen de 20 m²
+  assert.equal(isde({ dak: 12 }).isolatie, 0);
+  assert.equal(isde({ dak: 12, zolder: 12 }).isolatie, 2 * 0 + 12 * 16.25 + 12 * 4);
+  // ventilatie alleen samen met isolatie
+  assert.equal(isde({ vent: true }).vent, 0);
+  assert.equal(isde({ vent: true, vloer: 40 }).vent, 400);
+  // de gemeente: 100% van de kosten tot € 1.800, tot en met 30 december 2026
+  const gem = (v, nu) => E.bereken(Object.assign({ jaar: 2026, hb: true, spouw: 50 }, v), nu);
+  assert.equal(gem({ kosten: 3000 }, NU).gemeente, 1800);
+  assert.equal(gem({ kosten: 900 }, NU).gemeente, 900);
+  assert.equal(gem({ kosten: 3000 }, new Date(2026, 11, 30, 12)).gemeente, 1800);
+  const na = gem({ kosten: 3000 }, new Date(2026, 11, 31, 12));
+  assert.equal(na.gemeente, 0);
+  assert.ok(na.meld.some(m => /vervallen/.test(m[2])));
+});
+
+test('Advies: de indicatie is wat de Rekenhulp met dezelfde m² geeft', () => {
+  const h = huis('tussen', 1970);
+  // spouw 50 m² en enkel glas van 2 m² (onder het minimum van 3 m²): geen tweede maatregel, dus niet dubbel
+  const r = E.advies(schets(h, { dk: 'goed', vl: 'goed', gl: 'enkel', mg: 50, mgl: 2 }), NU);
+  assert.equal(r.schat.dubbel, false);
+  assert.equal(r.schat.isolatie, isde({ spouw: 50, hr: 2 }).isolatie);
+  assert.match(stap(r, 'Spouwmuur').rij.find(q => q[0] === 'Indicatie')[1], /50 m² × € 5,25\)\./);
+  assert.match(stap(r, 'Glas').rij.find(q => q[0] === 'Indicatie')[1], /Minder dan het minimum van 3 m²/);
+  // ook als de tweede soort nog geen maat heeft
+  assert.equal(E.advies(schets(h, { dk: 'goed', gl: 'hr', mg: 50, mv: 0 }), NU).schat.dubbel, false);
+  // de spouwmuur krijgt het tarief van het jaar waarin hij gevuld wordt
+  const spouw = (nu) => stap(E.advies(schets(h, { dk: 'goed', vl: 'goed', gl: 'hr', mg: 50 }), nu), 'Spouwmuur').rij.find(q => q[0] === 'Indicatie')[1];
+  assert.match(spouw(NU), /± € 263 ISDE .*Wordt de muur in 2027 gevuld, dan is het ± € 300\./);
+  assert.match(spouw(new Date(2027, 2, 1)), /± € 300 ISDE \(50 m² × € 6,00\)\.$/);
+  // woningen van 2019 of later krijgen geen ISDE: dan ook geen bedrag
+  const nieuw = E.advies(schets(h, { bj: 2020, dk: 'goed', vl: 'goed', gl: 'dubbel', kz: 'slecht', mgl: 20 }), NU);
+  assert.equal(nieuw.schat, null);
+  assert.ok(nieuw.meld.some(m => /Geen ISDE voor woningen van 2019/.test(m[1])));
+});
+
+test('Advies: label, appartement, kozijnen en de regel over de gemeente', () => {
+  const h = huis('twee', 1998);   // van na 1992: alleen het label telt voor de gemeente
+  const met = extra => E.advies(schets(h, Object.assign({ dk: 'goed', vl: 'niet', gl: 'hr' }, extra)), NU);
+  assert.equal(met({ lb: 'E' }).gem, 'ja');
+  assert.equal(met({ lb: 'B' }).gem, 'nee');
+  assert.equal(met({ lb: '' }).gem, 'nee');          // een label dat niet bestaat is geen D-G
+  assert.equal(met({ lb: 'E', vl: 'goed' }).gem, 'klaar');
+  assert.equal(met({ lb: 'E', hb: false }).gem, 'nee');
+  // appartement: isolatie loopt via de VvE, en geen stap die om een offerte voor een hybride vraagt
+  const app = met({ wt: 'app', lb: 'E', kl: 14 });
+  assert.equal(app.gem, 'vve');
+  assert.equal(app.stappen[0].t, 'Isolatie via de VvE');
+  assert.ok(stap(app, 'Verwarming: overleg met de VvE'));
+  assert.equal(stap(app, 'Offerte vragen'), undefined);
+  // kozijnen die aan vervanging toe zijn gaan voor, ook als het glas alleen boven zit
+  assert.equal(stap(met({ gl: 'enkel', gw: 'boven', kz: 'slecht' }), 'Nieuwe kozijnen').w, 'nu');
+  assert.equal(stap(met({ gl: 'enkel', gw: 'boven' }), 'Glas').w, 'later');
+  // de regel over de gemeente staat bij een stap waar subsidie op kan, niet bij "eerst laten meten"
+  const smal = E.advies(schets(huis('hoek', 1935), { sb: 4 }), NU);
+  assert.equal(stap(smal, 'Spouwmuur: eerst laten meten').rij.some(q => q[0] === 'Gemeente'), false);
+  assert.ok(stap(smal, 'Dak isoleren').rij.some(q => q[0] === 'Gemeente'));
+});
+
+test('Advies: de natuurkalender voor de spouwmuur', () => {
+  const natuur = maand => stap(E.advies(schets(huis('tussen', 1970)), new Date(2027, maand - 1, 15)), 'Spouwmuur').rij.find(q => q[0] === 'Natuur')[1];
+  for (const m of [11, 12, 1, 2]) assert.match(natuur(m), /winterrust/, 'maand ' + m);
+  for (const m of [4, 5, 6, 7]) assert.match(natuur(m), /kraamtijd/, 'maand ' + m);
+  for (const m of [3, 8, 9, 10]) assert.match(natuur(m), /^Nu kan het/, 'maand ' + m);
+});
+
+test('Advies: de bedragen in de teksten zijn die van de tabellen', () => {
+  // De teksten noemen de bedragen opnieuw. Verandert een tabel (ISDE, WP) zonder de tekst, dan valt dat hier op.
+  const geld = x => '€ ' + x.toLocaleString('nl-NL', { minimumFractionDigits: Number.isInteger(x) ? 0 : 2 });
+  const per = (k, jaar) => (typeof E.ISDE[k].e === 'object' ? E.ISDE[k].e[jaar] : E.ISDE[k].e);
+  const gevallen = [
+    [{}, 'Spouwmuur', 'spouw'], [{ ds: 'schuin', dk: 'niet' }, 'Dak isoleren', 'dak'], [{ ds: 'zolder', dk: 'niet' }, 'Zoldervloer', 'zolder'],
+    [{ vh: 50 }, 'Vloer', 'vloer'], [{ vh: 25 }, 'Bodem', 'bodem'], [{ kz: 'goed', gl: 'enkel' }, 'HR++ glas', 'hr'],
+    [{ kz: 'slecht' }, 'Nieuwe kozijnen', 'triple'], [{ gv: 'massief' }, 'Gevel isoleren', 'gevel']];
+  for (const jaar of [2026, 2027]) for (const [extra, begin, k] of gevallen) {
+    const tekst = stap(E.advies(schets(huis('hoek', 1935), extra), new Date(jaar, 8, 1)), begin).rij.find(q => q[0] === 'Subsidie')[1];
+    assert.ok(tekst.includes(geld(per(k, jaar)) + ' per m²'), `${begin} ${jaar}: ${geld(per(k, jaar))} staat niet in "${tekst}"`);
+    assert.ok(tekst.includes('Minimaal ' + E.ISDE[k].min + ' m²'), `${begin} ${jaar}: minimum`);
+    // in 2026 staat het bedrag van 2027 er ook bij
+    if (jaar === 2026 && typeof E.ISDE[k].e === 'object') assert.ok(tekst.includes(geld(per(k, 2027))), `${begin}: bedrag 2027`);
+  }
+  const wp = jaar => stap(E.advies(schets(huis('hoek', 1935), { kl: 14 }), new Date(jaar, 8, 1)), 'Offerte vragen').rij.find(q => q[0] === 'Subsidie')[1];
+  for (const w of [E.WP[2026], E.WP[2027]]) assert.ok(wp(2026).includes(geld(w.kw) + ' per kW') && wp(2026).includes('+ ' + geld(w.appp) + ' bij A+++'), 'warmtepomp 2026');
+  assert.ok(wp(2026).includes(geld(E.WP[2026].start)) && wp(2026).includes('+ ' + geld(E.WP[2027].slim) + ' voor een slim toestel'));
+  assert.ok(wp(2027).includes(geld(E.WP[2027].start) + ' + ' + geld(E.WP[2027].kw) + ' per kW') && !wp(2027).includes(geld(E.WP[2026].kw)));
+  // en de tabel met subsidies op de pagina noemt dezelfde bedragen
+  const pagina = require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+  for (const k in E.ISDE) for (const jaar of [2026, 2027]) assert.ok(pagina.includes(geld(per(k, jaar))), `pagina: ${k} ${jaar} ${geld(per(k, jaar))}`);
+  for (const b of [E.WP[2026].start, E.WP[2026].kw, E.WP[2027].kw]) assert.ok(pagina.includes(geld(b)), 'pagina: warmtepomp ' + b);
+});
+
+test('Opzoeken: maten uit de 3D BAG en het appartement', () => {
+  // 80% van begane grond en dak; van de buitenmuur 45% bij een tussenwoning en 60% bij de rest
+  const drie = { b3_opp_grond: 60, b3_opp_dak_schuin: 70, b3_opp_dak_plat: 10, b3_opp_buitenmuur: 100 };
+  assert.deepEqual(pick(E.matenUitPand(drie, 'tussen')), { vloer: 48, dak: 64, gevel: 45, platDak: false });
+  assert.deepEqual(pick(E.matenUitPand(drie, 'hoek')), { vloer: 48, dak: 64, gevel: 60, platDak: false });
+  // plat dak vanaf 80% plat
+  assert.equal(E.matenUitPand({ b3_opp_dak_schuin: 20, b3_opp_dak_plat: 80 }, 'vrij').platDak, true);
+  assert.equal(E.matenUitPand({ b3_opp_dak_schuin: 21, b3_opp_dak_plat: 79 }, 'vrij').platDak, false);
+  // wat de 3D BAG niet heeft, blijft leeg
+  assert.deepEqual(pick(E.matenUitPand({}, 'vrij')), { vloer: 0, dak: 0, gevel: 0, platDak: false });
+  // meer dan één verblijfsobject in het pand: een appartement, wat de buren ook zijn
+  assert.equal(E.soortWoning(pand(0, 0, 6, 9, 17), [pand(6, 0)]), 'app');
+});
+const pick = m => ({ vloer: m.vloer, dak: m.dak, gevel: m.gevel, platDak: m.platDak });
