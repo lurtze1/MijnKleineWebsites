@@ -37,7 +37,11 @@ p{margin:0}
 .stap.af > summary .nr{background:var(--grey-500)}
 #a_uit{display:flex;flex-direction:column;gap:10px}
 #a_top,#a_meld{display:flex;flex-direction:column;gap:6px}
-#a_actie{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#a_actie,#a_zoekrij{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#a_bag:empty{display:none}
+#a_bag ul{margin:4px 0 0;padding-left:18px}
+#a_bag .knop{margin:2px 4px 2px 0}
+.form h4 small{font-weight:normal;color:var(--muted)}
 #a_actie:empty{display:none}
 .form .meer{border-left:3px solid var(--accent-line);padding-left:8px}
 .chk.weet{background:#fff;border:1px solid var(--accent-line);padding:6px 8px}
@@ -214,6 +218,12 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <span class="tag"><span>Wat is mijn volgende stap?</span></span>
       <p class="q">Schets je huis zoals het nu is. Je krijgt de stappen van het stappenplan in jouw volgorde: wat je nu het beste kunt doen, wat daarna komt en wat al klaar is. Weet je iets niet, laat het dan op "weet ik niet" staan.</p>
       <div class="form" id="aform">
+        <h4>Adres opzoeken <small>(hoeft niet)</small></h4>
+        <div class="fld"><label class="lbl" for="a_pc">Postcode</label><div class="field"><input id="a_pc" autocomplete="postal-code" autocapitalize="characters" placeholder="1234 AB"></div></div>
+        <div class="fld"><label class="lbl" for="a_hn">Huisnummer <small>(met letter of toevoeging)</small></label><div class="field"><input id="a_hn" placeholder="12 of 12a"></div></div>
+        <div class="wide" id="a_zoekrij"><button type="button" class="knop" id="a_zoek">Zoek op en vul in</button><span class="hint">Je postcode en huisnummer gaan dan naar PDOK (Kadaster) en het pandnummer naar de 3D BAG. Daar komen bouwjaar, plaats, soort woning en maten vandaan. Het adres komt niet in de link. Zonder opzoeken blijft alles in je browser.</span></div>
+        <div class="wide" id="a_bag" aria-live="polite"></div>
+
         <h4>Het huis</h4>
         <div class="fld"><label class="lbl" for="a_bj">Bouwjaar</label><div class="field"><input id="a_bj" inputmode="numeric" placeholder="bijvoorbeeld 1974"></div></div>
         <div class="fld"><label class="lbl" for="a_lb">Energielabel <small>(opzoeken op ep-online.nl)</small></label><select id="a_lb"><option value="?">Weet ik niet / geen label</option><option value="A">A of beter</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select></div>
@@ -262,7 +272,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div id="a_top"></div>
     <div id="a_uit"></div>
     <div id="a_meld"></div>
-    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer staat in de link, dus je kunt hem doorsturen of bewaren. <button type="button" class="lnk" id="a_wis" style="background:none;border:0;padding:0;font:inherit">Invoer wissen</button></p>
+    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer staat in de link, dus je kunt hem doorsturen of bewaren; je adres staat er niet in. <button type="button" class="lnk" id="a_wis" style="background:none;border:0;padding:0;font:inherit">Invoer wissen</button></p>
   </section>
 
   <!-- ===================== SUBSIDIES ===================== -->
@@ -285,7 +295,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
         <tr><th>Zonnepanelen</th><td>PV op de woning</td><td>Geen subsidie, wel 0% btw</td><td><span class="pill open">0% btw</span></td></tr>
         <tr><th>Elektrische boiler + sturing</th><td>Bijvoorbeeld Ardo One met boiler</td><td>Geen subsidie</td><td><span class="pill dicht">niets</span></td></tr>
         <tr><th>Thuisbatterij</th><td></td><td>Geen subsidie, 21% btw</td><td><span class="pill dicht">niets</span></td></tr>
-        <tr><th>Isolatiesubsidie VvE's Hardenberg</th><td>Koopappartement van vóór 1992</td><td>100% van de kosten, max. € 1.800 per appartement</td><td><span class="pill open">tot 31-12-2027</span></td></tr>
+        <tr><th>Isolatiesubsidie VvE's Hardenberg</th><td>Koopappartement met label D–G, of van vóór 1992; de VvE vraagt aan</td><td>100% van de kosten, max. € 1.800 per appartement</td><td><span class="pill open">tot 31-12-2027</span></td></tr>
         <tr><th>Groene subsidie Hardenberg</th><td>Groen dak, regenton, regenwater afkoppelen</td><td>O.a. € 35–55 per m² groen dak</td><td><span class="pill open">open</span></td></tr>
         <tr><th>Regio Deal-subsidie (tot € 4.000)</th><td>Was voor inkomens tot € 52.671 (grens 2024)</td><td></td><td><span class="pill dicht">vervallen 1-1-2026</span></td></tr>
         <tr><th>Warmtepompsubsidie Hardenberg</th><td>Was een bedrag gelijk aan de ISDE, max. € 4.000</td><td></td><td><span class="pill dicht">vervallen 31-12-2025</span></td></tr>
@@ -296,7 +306,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <p><b>Hoeveel:</b> 100% van de werkelijke kosten tot € 1.800 per woning, eenmalig. Mag naast de ISDE. Een isolerende deur of een paneel in het kozijn telt mee, maar alleen samen met glas.</p>
       <p><b>Hoe:</b> online aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>. Er zijn drie routes: de installateur van de collectieve actie (de subsidie gaat dan direct van de factuur af), een eigen bedrijf, of zelf doen met bonnen van het materiaal en foto's voor, tijdens en na (voor ISDE mag zelf doen <i>niet</i>). Vooraf aanvragen met een offerte is het veiligst: dan is het geld gereserveerd en heb je 12 maanden om het uit te voeren. Werk van na 1 januari 2023 kun je ook achteraf indienen met factuur, zolang er budget is. Aanbouwen, dakkapellen, garages en schuren tellen niet mee.</p>
       <p><b>Einde:</b> de regeling vervalt op 31 december 2026, of eerder als het plafond van € 5.080.000 bereikt is. Op overheid.nl staat ze als geldig tot en met 30 december; dien dus uiterlijk die dag in. Het aanvraagportaal vermeldt "aanvragen mogelijk t/m 30-06-2027", maar een verlenging is niet gepubliceerd: de twee wijzigingen die op het portaal staan (december 2024 en februari 2025) zitten al in de geldende tekst. Hoeveel budget er nog is staat niet op de site van de gemeente of het aanvraagportaal (28 november 2026); bel 085 023 22 22.</p>
-      <p><b>Appartement?</b> Daarvoor is er een aparte regeling voor VvE's en eigenaren van een koopappartement van vóór 1992, met hetzelfde bedrag, tot 31 december 2027.</p>
+      <p><b>Appartement?</b> Daarvoor is er een aparte regeling met hetzelfde bedrag, tot 31 december 2027 (plafond € 500.000). Volgens de regeling is die voor koopappartementen met energielabel D, E, F of G, of van vóór 1992 in een complex waar nog minstens twee bouwdelen te isoleren zijn. De gemeente noemt op haar site alleen bouwjaar tot en met 1991 en laat de VvE aanvragen.</p>
       <p class="bron">Bron: <a href="https://lokaleregelgeving.overheid.nl/CVDR714145">Subsidieregeling isolatiemaatregelen particulieren Hardenberg</a> · <a href="https://www.hardenberg.nl/energieloket/subsidies-en-regelingen">hardenberg.nl: subsidies en regelingen</a> · <a href="https://energieloketten.nl/hardenberg">Energieloket Hardenberg</a> · <a href="https://zoek.officielebekendmakingen.nl/gmb-2026-174475.html">regeling VvE's</a> · <a href="https://www.hardenberg.nl/kleurtgroen/groene-subsidie">groene subsidie</a></p>
     </div></div>
 
@@ -334,7 +344,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <tr><th>Looptijd</th><td>7, 10 of 15 jaar; 20 jaar alleen boven € 15.000. Is een warmtepomp, thuisbatterij of warmtebatterij meer dan een derde van de lening, dan maximaal 15 jaar. Boetevrij extra aflossen.</td></tr>
       <tr><th>Voor wie</th><td>Eigenaar én bewoner van een bestaande woning. Ook 75-plussers kunnen een aanvraag doen. Wie te weinig leenruimte heeft kan in aanmerking komen voor de Combinatielening: altijd 0%, maximaal € 10.000, de eerste 5 jaar geen aflossing.</td></tr>
       <tr><th>Waarvoor</th><td>Isolatie, glas, ventilatie, zonnepanelen, zonneboiler, (hybride) warmtepomp, warmtepompboiler, thuisbatterij, warmtebatterij en nog een aantal kleinere posten. Zonnepanelen tot € 750 per paneel inclusief installatie. Een thuisbatterij alleen als je zonnepanelen hebt of tegelijk laat leggen. Een "elektrische boiler" staat niet als zodanig op de lijst, maar een <b>warmtebatterij</b> wel (warmteopslag van eigen opgewekte stroom, onder meer water in een buffervat; maximaal € 8.500, alleen met zonnepanelen of warmtepomp). Vraag het Warmtefonds vooraf of jouw boiler daaronder valt.</td></tr>
-      <tr><th>Hoe</th><td>Aanvragen op <a href="https://warmtefonds.nl/aanvraag">warmtefonds.nl/aanvraag</a>. Je aanvraag en de offerte van het fonds zijn 3 maanden geldig; de offertes van je installateurs stuur je mee. Het geld staat in een bouwdepot (9 maanden, te verlengen tot 24) waaruit het fonds de facturen betaalt. De maandelijkse aflossing begint zodra het bouwdepot er is. Subsidie die je later krijgt kun je gebruiken om boetevrij af te lossen (minimaal € 250 per keer).</td></tr>
+      <tr><th>Hoe</th><td>Aanvragen op <a href="https://warmtefonds.nl/aanvraag">warmtefonds.nl/aanvraag</a>. Je aanvraag is 3 maanden geldig; de offertes van je installateurs stuur je mee. Het geld staat in een bouwdepot (9 maanden, te verlengen tot 24) waaruit het fonds de facturen betaalt. Het maandbedrag wordt geïncasseerd vanaf de maand nadat de lening is gestart (bij goedkeuring op 15 juni: vanaf 1 augustus), dus ook als het werk nog loopt. Subsidie die je later krijgt kun je gebruiken om boetevrij af te lossen (minimaal € 250 per keer).</td></tr>
     </tbody></table></div>
     <div class="in"><p class="bron">Bron: <a href="https://www.warmtefonds.nl/particulieren">warmtefonds.nl/particulieren</a> · <a href="https://www.warmtefonds.nl/particulieren/voorwaarden-energiebespaarlening">voorwaarden</a> · <a href="https://www.warmtefonds.nl/particulieren/energiebesparende-maatregelen/warmtebatterij">warmtebatterij</a> · <a href="https://www.warmtefonds.nl/actuele-rentetarieven">actuele rentetarieven</a></p></div></div>
 
@@ -444,7 +454,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
         <tr><th>31-12-2027</th><td>Gemeenten moeten een warmteprogramma hebben vastgesteld: welke wijken in de komende tien jaar van het gas gaan en hoe. (De termijn was eerst eind 2026 en is een jaar opgeschoven.)</td><td>Termijn volgens IPLO en VNG; de wet (Wgiw) gaat naar verwachting op 1 januari 2027 in</td></tr>
         <tr><th>2028</th><td>ISDE alleen nog voor warmtepompen met een koudemiddel met een GWP onder 150. In hetzelfde jaar start de Europese CO₂-heffing op aardgas en brandstof (ETS2), waardoor gas duurder wordt.</td><td>ISDE: vastgesteld. ETS2: Europese regels, start in 2028 volgens het PBL</td></tr>
         <tr><th>2029</th><td>Bij vervanging van de cv-ketel wordt een <b>slimme hybride warmtepomp</b> (of volledig elektrisch) de norm voor een groot deel van de woningen. Niet voor woningen die (binnenkort) op een warmtenet komen; appartementen en monumenten voorlopig uitgezonderd. De precieze afbakening volgt in 2027.</td><td>Voornemen (Kamerbrief 7-10-2026), nog geen wet; 2029 is de vroegst haalbare datum</td></tr>
-        <tr><th>2029</th><td>Tijdsafhankelijke nettarieven voor huishoudens: stroom afnemen op piekuren wordt duurder. Sturing op de zon en op daluren wordt daardoor meer waard.</td><td>Ontwerpbesluit ACM (oktober 2026), nog niet definitief</td></tr>
+        <tr><th>2029</th><td>Tijdsafhankelijke nettarieven voor huishoudens: stroom afnemen op piekuren wordt duurder. Sturing op de zon en op daluren wordt daardoor meer waard.</td><td>Voorstel van de ACM (8 oktober 2026), nog geen besluit</td></tr>
         <tr><th>1-1-2030</th><td>De ondergrens voor de terugleververgoeding vervalt; daarna "een redelijke vergoeding".</td><td>Wet</td></tr>
       </tbody></table></div></div>
 
@@ -469,7 +479,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
   </section>
 
   <button type="button" class="knop" id="omhoog" hidden>▲ tabs</button>
-  <footer>Geen officieel advies · bedragen gecontroleerd op 28 november 2026 · regelingen kunnen wijzigen of op raken, check altijd RVO en het Energieloket (085 023 22 22) · alles rekent in je browser; alleen wat je zelf bewaart wordt (versleuteld) verstuurd</footer>
+  <footer>Geen officieel advies · bedragen gecontroleerd op 28 november 2026 · regelingen kunnen wijzigen of op raken, check altijd RVO en het Energieloket (085 023 22 22) · alles rekent in je browser; verstuurd wordt alleen wat je zelf bewaart (versleuteld) en, als je onder Mijn situatie je adres opzoekt, je postcode en huisnummer naar PDOK en het pandnummer naar de 3D BAG</footer>
 </div>
 
 <script>
@@ -572,7 +582,7 @@ function advies(s, nu){
   // gemeentelijke isolatiesubsidie: grondgebonden koopwoning met label D–G, of van vóór 1992 met minstens twee te isoleren bouwdelen
   let gem;
   if (!s.hb) gem = "nee";
-  else if (app) gem = oud || !s.bj ? "vve" : "nee";
+  else if (app) gem = labelDG || oud || !s.bj ? "vve" : "nee";   // VvE-regeling: label D–G, of van vóór 1992
   else if (dagen < 1) gem = "voorbij";
   else if (labelDG) gem = nOpen ? "ja" : nVraag ? "misschien" : "klaar";
   else if (oud && nOpen >= 2) gem = "ja";
@@ -602,7 +612,7 @@ function advies(s, nu){
       else iso.push({k:"vloer", m2:s.mv, t: s.vh >= 35 ? "Vloer isoleren tegen de onderkant" : "Vloer of bodem isoleren", sub: s.vh >= 35 ? "Kruipruimte van " + cm(s.vh) + " cm: hoog genoeg, en het kan in de regel het hele jaar" : "Kan in de regel het hele jaar, ook nu", rij:[["Subsidie", s.vh >= 35 ? "ISDE € 5,50 per m². Minimaal 20 m²." : "ISDE € 5,50 per m² voor de vloer of € 3 per m² voor de bodem van de kruipruimte. Minimaal 20 m²."]].concat(bespaar("vloer"))});
     }
     if (s.dk === "niet"){
-      if (s.ds === "zolder") iso.push({k:"zolder", m2:s.md, t:"Zoldervloer isoleren", sub:"Goedkoper dan het dak en het bespaart evenveel, zolang de zolder onverwarmd blijft", rij:[["Subsidie","ISDE € 4 per m² zoldervloer. Minimaal 20 m². De zolder moet onverwarmd zijn en af te sluiten met een luik of deur."]].concat(bespaar("dak"))});
+      if (s.ds === "zolder") iso.push({k:"zolder", m2:s.md, t:"Zoldervloer isoleren", sub:"Goedkoper dan het dak en het bespaart evenveel, zolang de zolder onverwarmd blijft", rij:[["Subsidie","ISDE € 4 per m² zoldervloer. Minimaal 20 m². De zolder moet onverwarmd blijven; het werkt alleen als je hem kunt afsluiten met een luik of deur."]].concat(bespaar("dak"))});
       else if (s.ds === "plat") iso.push({k:"dak", m2:s.md, t:"Plat dak isoleren", sub:"Het beste als de dakbedekking toch vervangen wordt: isolatie bovenop", rij:[["Subsidie","ISDE € 16,25 per m². Minimaal 20 m²."],["Natuur", natuurDak]]});
       else iso.push({k:"dak", m2:s.md, t: s.ds === "schuin" ? "Dak isoleren" : "Dak of zoldervloer isoleren", sub: s.dv ? "De pannen gaan er toch af: laat het dan van buitenaf doen" : "Warmte stijgt: een ongeïsoleerd dak is een groot lek",
         rij:[["Subsidie", s.ds === "schuin" ? "ISDE € 16,25 per m² dak. Minimaal 20 m²." : "ISDE € 16,25 per m² dak, of € 4 per m² zoldervloer als de zolder onverwarmd blijft. Minimaal 20 m²."]].concat(s.dv ? [["Hoe","Van buitenaf, tegelijk met de nieuwe pannen: dan loopt de isolatie door over de balken en verlies je binnen geen ruimte."]] : [], [["Natuur", natuurDak]], bespaar("dak"))});
@@ -644,14 +654,14 @@ function advies(s, nu){
   }
 
   const st = [];
-  if (app) st.push({t:"Isolatie via de VvE", sub:"Gevel, dak, vloer en vaak ook het glas zijn van de VvE", w: nOpen || nVraag ? "nu" : "klaar", rij:[["Subsidie","Voor koopappartementen van vóór 1992 is er de Hardenbergse VvE-regeling: 100% van de kosten tot € 1.800 per appartement, tot 31 december 2027. Alleen de VvE kan aanvragen."],["Lenen","Kleine VvE's (2 tot 7 appartementen) kunnen bij de gemeente een stimuleringslening krijgen."]]});
+  if (app) st.push({t:"Isolatie via de VvE", sub:"Gevel, dak, vloer en vaak ook het glas zijn van de VvE", w: nOpen || nVraag ? "nu" : "klaar", rij:[["Subsidie","Voor koopappartementen met energielabel D–G of van vóór 1992 is er de Hardenbergse VvE-regeling: 100% van de kosten tot € 1.800 per appartement, tot 31 december 2027. Volgens de gemeente vraagt de VvE aan."],["Lenen","Kleine VvE's (2 tot 7 appartementen) kunnen bij de gemeente een stimuleringslening krijgen."]]});
   eerst.concat(later).forEach(x => st.push(x));
   if (!app && nVraag){
     const tips = [];
-    if (vraag.gevel) tips.push(["Buitenmuren", (!s.bj ? "" : s.bj < 1930 ? "Huizen van vóór ± 1930 hebben meestal geen spouw. " : s.bj < 1976 ? "Huizen uit deze tijd hebben meestal een spouw die nog leeg is. " : "Vanaf ± 1976 is de spouw bij de bouw meestal al gevuld. ") + "Een isolatiebedrijf of de energiecoach kan in de spouw kijken."]);
+    if (vraag.gevel) tips.push(["Buitenmuren", (!s.bj ? "" : s.bj < 1920 ? "Huizen van vóór 1920 hebben vaak geen spouw. " : s.bj < 1975 ? "Tot 1975 werd de spouw bij de bouw niet standaard gevuld; bij huizen uit deze tijd is hij vaak nog leeg. " : "Vanaf 1975 is de spouw bij de bouw meestal al gevuld. ") + "Een isolatiebedrijf of de energiecoach kan in de spouw kijken."]);
     if (vraag.dak) tips.push(["Dak","Kijk op zolder tussen de balken of achter het beschot of er isolatie zit en hoe dik die is."]);
     if (vraag.vloer) tips.push(["Vloer","Kijk door het kruipluik of er iets tegen de onderkant van de vloer zit of op de bodem ligt."]);
-    if (vraag.glas) tips.push(["Glas","In de metalen rand tussen de ruiten staat vaak het type (HR++) en het jaartal."]);
+    if (vraag.glas) tips.push(["Glas","Op de aluminium strip tussen de glasplaten staat een code met hr, hr+ of hr++. Staat er niets bij, dan is het waarschijnlijk gewoon dubbel glas."]);
     tips.push(["Hulp","De gratis energiecoach loopt het met je na. Het energielabel van je huis staat op ep-online.nl."]);
     st.push({t:"Uitzoeken wat er al geïsoleerd is", sub: nVraag + (nVraag === 1 ? " bouwdeel staat" : " bouwdelen staan") + " nog op \"weet ik niet\"", w:"zoek", rij:tips});
   }
@@ -700,7 +710,7 @@ function advies(s, nu){
   else if (gem === "misschien") top.push(["warn", "Gemeentelijke isolatiesubsidie: misschien", "De regeling (tot € 1.800, aanvragen uiterlijk 30 december 2026) is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. Vul je bouwjaar, je label en de bouwdelen in die je nog niet weet."]);
   else if (gem === "klaar") top.push(["ok", "Gemeentelijke isolatiesubsidie", "Je label valt eronder, maar volgens je schets is er niets meer te isoleren."]);
   else if (gem === "voorbij") top.push(["warn", "Gemeentelijke isolatiesubsidie vervallen", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg; de ISDE loopt door."]);
-  else if (gem === "nee" && (nOpen || nVraag)) top.push(["warn", "Geen gemeentelijke isolatiesubsidie", !s.hb ? "Die is alleen voor koopwoningen in de gemeente Hardenberg die je zelf bewoont." : app ? "De VvE-regeling is voor koopappartementen van vóór 1992." : "Volgens je schets niet: de regeling is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. De ISDE kun je wel krijgen."]);
+  else if (gem === "nee" && (nOpen || nVraag)) top.push(["warn", "Geen gemeentelijke isolatiesubsidie", !s.hb ? "Die is alleen voor koopwoningen in de gemeente Hardenberg die je zelf bewoont." : app ? "De VvE-regeling is voor koopappartementen met energielabel D–G of van vóór 1992." : "Volgens je schets niet: de regeling is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. De ISDE kun je wel krijgen."]);
   if (s.mon) top.push(["warn","Monument of beschermd gezicht","Voor zonnepanelen, nieuw glas, isolatie aan de buitenkant en de buitenunit van een warmtepomp is dan vaak een vergunning nodig; vraag de gemeente vóór je iets bestelt. Monumenten vallen voorlopig buiten de hybride-norm, en de ISDE heeft voor monumenten eigen glasregels."]);
 
   if (s.bj >= 2019) meld.push(["warn","Geen ISDE voor woningen van 2019 of later","De ISDE voor isolatie, ventilatie en warmtepomp is er alleen voor woningen van vóór 2019."]);
@@ -745,6 +755,98 @@ function toonAdvies(){
     const af = x.w === "klaar";
     return `<details class="stap${af ? " af" : ""}"${x.w === "nu" || x.w === "zoek" ? " open" : ""}><summary><span class="nr">${af ? "✔" : ++n}</span><span class="ti">${x.t}<small>${x.sub}</small></span><span class="wn ${WN[x.w][0]}">${WN[x.w][1]}</span></summary>${x.rij.length ? `<div class="in"><dl>${x.rij.map(q => `<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join("")}</dl></div>` : ""}</details>`;
   }).join("");
+}
+
+// ---------- adres opzoeken: BAG via PDOK, maten uit de 3D BAG ----------
+// Alleen na een klik. Postcode en huisnummer gaan naar PDOK, het pandnummer naar de 3D BAG; het adres komt niet in de link.
+const PDOK_ZOEK = "https://api.pdok.nl/bzk/locatieserver/search/v3_1/free";
+const BAG_WFS = "https://service.pdok.nl/lv/bag/wfs/v2_0";
+const BAG_3D = "https://api.3dbag.nl/collections/pand/items/NL.IMBAG.Pand.";
+const haal = async url => { const r = await fetch(url); if (!r.ok) throw new Error("http " + r.status); return r.json(); };
+const bagObject = (soort, id) => haal(BAG_WFS + "?service=WFS&version=2.0.0&request=GetFeature&typeName=bag:" + soort + "&outputFormat=application/json&count=1&filter="
+  + encodeURIComponent('<Filter xmlns="http://www.opengis.net/fes/2.0"><PropertyIsEqualTo><ValueReference>identificatie</ValueReference><Literal>' + id + '</Literal></PropertyIsEqualTo></Filter>'))
+  .then(j => j.features && j.features[0] ? j.features[0].properties : null);
+const bagToon = (soort, kop, html) => { $("a_bag").innerHTML = `<div class="fb ${soort}"><div><b>${kop}</b> ${html}</div></div>`; };
+const bagFout = () => bagToon("no", "Opzoeken is niet gelukt.", "PDOK of de 3D BAG gaf geen antwoord. Probeer het later opnieuw, of vul de velden zelf in.");
+let adresKeuze = [];
+
+async function zoekAdres(){
+  const pc = $("a_pc").value.toUpperCase().replace(/\s/g, ""), hn = $("a_hn").value.toLowerCase().replace(/[\s-]/g, ""), nr = (hn.match(/^\d+/) || [""])[0];
+  if (!/^\d{4}[A-Z]{2}$/.test(pc) || !nr) return bagToon("warn", "Vul een postcode en een huisnummer in.", "Bijvoorbeeld 7772 HZ en 1.");
+  bagToon("warn", "Bezig met opzoeken…", "");
+  try {
+    const z = await haal(PDOK_ZOEK + "?q=*:*&fq=type:adres&fq=postcode:" + pc + "&fq=huisnummer:" + nr + "&rows=50");
+    let docs = (z.response && z.response.docs) || [];
+    // "12a" kiest precies dat adres; bestaat het niet, dan alles wat zo begint (12a-001, 12a-002), en anders alles op dat nummer
+    const kaal = x => String(x).toLowerCase().replace(/[\s-]/g, "");
+    const precies = docs.filter(d => kaal(d.huis_nlt) === hn), begin = docs.filter(d => kaal(d.huis_nlt).startsWith(hn));
+    docs = precies.length ? precies : begin.length ? begin : docs;
+    if (!docs.length) return bagToon("warn", "Geen adres gevonden.", "Controleer postcode en huisnummer, of vul de velden hieronder zelf in.");
+    if (docs.length > 1){   // meerdere letters of toevoegingen op dit huisnummer: laten kiezen
+      adresKeuze = docs;
+      return bagToon("warn", "Meerdere adressen op dit huisnummer.", "Kies het goede: " + docs.map((d, i) => `<button type="button" class="knop" data-adres="${i}">${esc(d.weergavenaam)}</button>`).join(""));
+    }
+    await vulUitBag(docs[0]);
+  } catch (e) { bagFout(); }
+}
+
+// d: een adres uit de PDOK Locatieserver. Vult in wat de registers weten en zegt erbij wat een schatting is.
+async function vulUitBag(d){
+  bagToon("warn", "Bezig met opzoeken…", "");
+  const zet = (id, v) => { $(id).value = v; }, m2 = x => "± " + nl(Math.round(x), 0) + " m²", regels = [];
+  const buurt = d.buurtnaam || "", wp = d.woonplaatsnaam || "", hier = d.gemeentenaam === "Hardenberg";
+  const pl = !hier ? "elders" : /verspreide huizen|buitengebied/i.test(buurt) ? "buiten" : wp === "Balkbrug" ? "balkbrug" : wp === "Mariënberg" ? "marienberg" : wp === "Hardenberg" && /centrum/i.test(buurt) ? "centrum" : "elders";
+  zet("a_pl", pl);
+  regels.push("<b>Plaats:</b> " + esc(wp) + (buurt ? ", buurt " + esc(buurt) : "") + (pl === "buiten" ? " (ingevuld als buitengebied)" : "") + ".");
+  if (!hier){
+    $("a_hb").checked = false;
+    regels.push("<b>Let op:</b> dit adres ligt in de gemeente " + esc(d.gemeentenaam || "onbekend") + ". De Hardenbergse regelingen gelden daar niet; de landelijke wel.");
+  }
+
+  const isId = x => /^\d+$/.test(x || "");
+  const vbo = isId(d.adresseerbaarobject_id) ? await bagObject("verblijfsobject", d.adresseerbaarobject_id) : null;
+  if (!vbo){
+    toon();
+    return bagToon("warn", esc(d.weergavenaam), "<ul><li>Voor dit adres staat geen gebouw in de BAG (bijvoorbeeld een standplaats of ligplaats).</li><li>" + regels.join("</li><li>") + "</li></ul>");
+  }
+  if (vbo.bouwjaar){ zet("a_bj", vbo.bouwjaar); regels.push("<b>Bouwjaar:</b> " + esc(vbo.bouwjaar) + " (het oorspronkelijke bouwjaar volgens de BAG)."); }
+  const wonen = /woonfunctie/.test(vbo.gebruiksdoel || "");
+  if (vbo.oppervlakte) regels.push("<b>Gebruiksoppervlakte:</b> " + nl(vbo.oppervlakte, 0) + " m² volgens de BAG.");
+  if (!wonen) regels.push("<b>Let op:</b> dit adres heeft volgens de BAG geen woonfunctie (" + esc(vbo.gebruiksdoel || "onbekend") + "). Soort woning en maten zijn daarom niet ingevuld.");
+
+  const pandId = String(vbo.pandidentificatie || "").split(",")[0];
+  const [pand, drie] = !isId(pandId) ? [null, null] : await Promise.all([
+    bagObject("pand", pandId).catch(() => null),
+    haal(BAG_3D + pandId).then(j => { const o = Object.values(((j.feature || j).CityObjects) || {}).find(x => x.attributes && "b3_opp_grond" in x.attributes); return o ? o.attributes : null; }).catch(() => null)]);
+
+  // soort woning: meer adressen in één pand is gestapeld; anders uit het aandeel gedeelde muren (0 = vrijstaand, één zijde ± 30%, twee zijden ± 60%)
+  const gestapeld = !!pand && pand.aantal_verblijfsobjecten > 1;
+  if (!wonen){
+    // geen woning: niets invullen
+  } else if (gestapeld){
+    zet("a_wt", "app");
+    regels.push("<b>Soort woning:</b> in dit pand zitten " + esc(pand.aantal_verblijfsobjecten) + " adressen, dus ingevuld als appartement. Is het een huis met bijvoorbeeld een winkel of praktijk erbij, kies dan zelf het soort huis.");
+  } else if (drie){
+    const gedeeld = drie.b3_opp_scheidingsmuur || 0, buiten = drie.b3_opp_buitenmuur || 0, deel = gedeeld / (gedeeld + buiten || 1);
+    const wt = deel < 0.1 ? "vrij" : deel < 0.46 ? "hoek" : "tussen";
+    zet("a_wt", wt);
+    regels.push("<b>Soort woning:</b> waarschijnlijk " + (wt === "vrij" ? "vrijstaand (geen gedeelde muren)" : wt === "hoek" ? "een hoekwoning of twee-onder-een-kap (aan één kant een gedeelde muur); kies zelf welke van de twee" : "een tussenwoning (aan twee kanten een gedeelde muur)") + ". Dit is afgeleid uit de 3D BAG; controleer het.");
+  }
+
+  // maten: alleen als het pand één woning is, anders zeggen ze niets over dit adres
+  if (wonen && drie && !gestapeld){
+    const schuin = drie.b3_opp_dak_schuin || 0, plat = drie.b3_opp_dak_plat || 0, dak = schuin + plat, grond = drie.b3_opp_grond || 0;
+    $("a_meer").checked = true;
+    if (grond > 0) zet("a_mv", Math.round(grond));
+    if (dak > 0) zet("a_md", Math.round(dak));
+    if (dak > 0 && plat / dak >= 0.8) zet("a_ds", "plat");
+    regels.push("<b>Maten</b> uit de 3D BAG" + (drie.b3_pw_datum ? " (hoogtemeting uit " + esc(drie.b3_pw_datum) + ")" : "") + ": begane grond " + m2(grond) + " en dak " + m2(dak) + (schuin && plat ? " (" + m2(schuin) + " schuin, " + m2(plat) + " plat)" : plat ? " (plat)" : " (schuin)") + ". Ingevuld bij de extra vragen onder \"Ik weet meer\"; het zijn buitenmaten van het hele pand, inclusief aanbouwen. Voor een zoldervloer geldt ongeveer de maat van de begane grond.");
+    if (drie.b3_opp_buitenmuur > 0) regels.push("<b>Buitenmuren:</b> " + m2(drie.b3_opp_buitenmuur) + " inclusief ramen en deuren. Vul bij \"Buitenmuren: oppervlak\" zelf in wat daarvan overblijft.");
+  } else if (wonen && !drie && !gestapeld) regels.push("<b>Maten:</b> dit pand staat niet in de 3D BAG; vul ze zo nodig zelf in.");
+
+  regels.push("<b>Niet op te zoeken:</b> wat er al geïsoleerd is, welk glas er zit, de ventilatie en de leeftijd van de ketel staan in geen register. Het energielabel vind je op <a href=\"https://www.ep-online.nl\">ep-online.nl</a>. Vul die hieronder zelf in.");
+  toon();
+  bagToon("ok", esc(d.weergavenaam), "<ul><li>" + regels.join("</li><li>") + "</li></ul><span class=\"bron\">Bron: BAG (Kadaster, via PDOK) · <a href=\"https://docs.3dbag.nl/en/copyright/\">© 3DBAG by tudelft3d and 3DGI</a></span>");
 }
 
 // ---------- UI ----------
@@ -823,7 +925,10 @@ $("aform").addEventListener("input", toon);
 // op de telefoon zijn de tabs lang: een knop om terug te gaan naar de tabbalk
 addEventListener("scroll", () => { $("omhoog").hidden = scrollY < 600; }, {passive:true});
 $("omhoog").onclick = () => $("topics").scrollIntoView({behavior:"smooth", block:"start"});
-$("a_wis").onclick = () => { A_NUM.forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); toon(); };
+$("a_wis").onclick = () => { A_NUM.concat(["a_pc","a_hn"]).forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); $("a_bag").innerHTML = ""; toon(); };
+$("a_zoek").onclick = zoekAdres;
+["a_pc","a_hn"].forEach(k => $(k).addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); zoekAdres(); } }));
+$("a_bag").addEventListener("click", e => { const b = e.target.closest("[data-adres]"); if (b) vulUitBag(adresKeuze[+b.dataset.adres]).catch(bagFout); });
 $("wis").onclick = () => { NUM.forEach(k => $(k).value = ""); CHK.forEach(k => $(k).checked = $(k).defaultChecked); $("jaar").value = "2026"; toon(); };
 
 (function aftel(){
