@@ -21,15 +21,15 @@ const GROEP = {dak:[200,"voor dak en zolder samen"], vloer:[130,"voor vloer en b
 const WP = {2026:{start:1025,kw:225,appp:200,slim:0}, 2027:{start:1025,kw:120,appp:250,slim:200}};
 const VENT = 400, ZB = [300,1750], GEMEENTE_MAX = 1800, GEMEENTE_EIND = new Date(2026,11,30,23,59,59); // de regeling vervalt óp 31 december: 30 december is de laatste dag
 
-function bereken(v){
+// v: de invoer van de Rekenhulp; nu: de datum (bepaalt of de gemeentelijke regeling nog loopt)
+function bereken(v, nu = new Date()){
   const jaar = v.jaar === 2027 ? 2027 : 2026;
   const m2 = {}, groep = {};
   for (const k in ISDE){ m2[k] = Math.max(0, v[k] || 0); groep[ISDE[k].g] = (groep[ISDE[k].g] || 0) + m2[k]; }
   // het minimum geldt per groep (dak+zolder, vloer+bodem, al het glas samen)
   const telt = k => m2[k] > 0 && groep[ISDE[k].g] >= ISDE[k].min;
   const groepen = new Set(Object.keys(ISDE).filter(telt).map(k => ISDE[k].g));
-  // v.tweede: de schets onder "Mijn situatie" weet dat er nog een tweede soort isolatie volgt
-  const dubbel = groepen.size >= 2 || (groepen.size >= 1 && (v.wp || v.zb || v.tweede));
+  const dubbel = groepen.size >= 2 || (groepen.size >= 1 && !!(v.wp || v.zb));
   const regels = [], meld = [];
   let isolatie = 0; const over = {dak:GROEP.dak[0], vloer:GROEP.vloer[0], glas:GROEP.glas[0]};
   for (const k in ISDE){
@@ -61,7 +61,7 @@ function bereken(v){
   const isde = isolatie + vent + wp;
   let gemeente = 0;
   if (v.hb && groepen.size){
-    if (new Date() > GEMEENTE_EIND) meld.push(["warn", "Gemeentelijke subsidie niet meegerekend", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg."]);
+    if (nu > GEMEENTE_EIND) meld.push(["warn", "Gemeentelijke subsidie niet meegerekend", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg."]);
     else if (jaar === 2027) meld.push(["no", "Gemeentelijke subsidie niet meegerekend", "De regeling vervalt op 31 december 2026. Vraag hem uiterlijk 30 december aan met een offerte; uitvoeren mag daarna 12 maanden."]);
     else if (!(v.kosten > 0)) meld.push(["warn", "Vul de kosten in", "De gemeente vergoedt 100% van de isolatiekosten tot € 1.800. Zonder bedrag kan dit niet worden meegerekend."]);
     else gemeente = Math.min(GEMEENTE_MAX, v.kosten);
@@ -114,7 +114,7 @@ function advies(s, nu){
   // vervangen van "enkelglas, oud dubbel glas of HR-glas door minimaal HR++ glas": HR en HR+ tellen dus ook als open
   const open = {gevel: s.gv === "leeg" || s.gv === "massief", dak: s.dk === "niet" || s.dk === "matig", vloer: s.vl === "niet", glas: s.gl === "enkel" || s.gl === "dubbel" || s.gl === "hrplus"};
   const vraag = {gevel: s.gv === "?", dak: s.dk === "?", vloer: s.vl === "?", glas: s.gl === "?"};
-  const nOpen = tel(open), nVraag = tel(vraag), oud = s.bj > 0 && s.bj < 1992, labelDG = "DEFG".includes(s.lb);
+  const nOpen = tel(open), nVraag = tel(vraag), oud = s.bj > 0 && s.bj < 1992, labelDG = ["D","E","F","G"].includes(s.lb);
 
   // gemeentelijke isolatiesubsidie: grondgebonden koopwoning met label D–G, of van vóór 1992 met minstens twee te isoleren bouwdelen
   let gem;
@@ -176,12 +176,13 @@ function advies(s, nu){
       if (g.k === "hr") g.rij = g.rij.concat(!hrplus ? bespaar(enkel ? "glasEnkel" : "glasDubbel", "als je in het hele huis " + (enkel ? "enkel" : "dubbel") + " glas vervangt door HR++")
         : BESPAAR.glasDubbel[s.wt] ? [["Besparing","HR en HR+ isoleren al beter dan gewoon dubbel glas. Vervangen door HR++ levert daardoor minder op dan de ± " + nl(BESPAAR.glasDubbel[s.wt], 0) + " m³ gas per jaar die Milieu Centraal voor gewoon dubbel glas in een " + WONING[s.wt] + " rekent."]] : [], kosten("hr", hrplus ? null : enkel ? "glasEnkel" : "glasDubbel", "alle ramen"));
       else g.rij = g.rij.concat(kosten("triple", null, "alle ramen, met de kozijnen"));
-      if (s.gw === "boven"){ g.laat = g.metGemeente = true; g.sub = "Alleen in slaapkamers of op zolder: minder dringend, daar stook je weinig"; }
-      else if (!enkel && s.kz !== "slecht"){
-        // dubbel glas (of HR, HR+) in kozijnen die nog meegaan: volgens de voorbeeldhuizen de maatregel die zich het langzaamst terugverdient
-        g.laat = g.metGemeente = true; g.sub = (hrplus ? "HR of HR+ vervangen" : "Dubbel glas vervangen") + " bespaart weinig: doe het als het glas of de kozijnen toch aan vervanging toe zijn";
+      // kozijnen die aan vervanging toe zijn: nu. Anders wacht glas dat alleen boven zit, en dubbel glas (of HR, HR+) overal:
+      // volgens de voorbeeldhuizen de maatregel die zich het langzaamst terugverdient
+      if (s.kz !== "slecht"){
+        if (s.gw === "boven"){ g.laat = g.metGemeente = true; g.sub = "Alleen in slaapkamers of op zolder: minder dringend, daar stook je weinig"; }
+        else if (!enkel){ g.laat = g.metGemeente = true; g.sub = (hrplus ? "HR of HR+ vervangen" : "Dubbel glas vervangen") + " bespaart weinig: doe het als het glas of de kozijnen toch aan vervanging toe zijn"; }
+        else if (s.gw === "woon") g.sub = "Begin in de woonruimtes: daar stook je het meest";
       }
-      else if (s.gw === "woon") g.sub = "Begin in de woonruimtes: daar stook je het meest";
       iso.push(g);
     }
     // zonder spouw is het ingrijpend en duur (Milieu Centraal: buitengevelisolatie € 10.000 tot € 34.000): iets voor groot onderhoud of een verbouwing
@@ -204,8 +205,8 @@ function advies(s, nu){
   eerst.forEach((x, i) => x.w = i < 2 ? "nu" : "gauw");
   later.forEach(x => x.w = "later");
   if (gem === "ja"){
-    const doel = eerst[0] || later.find(x => x.k);
-    if (doel) doel.rij.push(["Gemeente","Tot € 1.800 voor al je isolatie samen, bovenop de ISDE. Vraag uiterlijk 30 december 2026 aan met de offerte; uitvoeren mag tot 12 maanden na de toekenning."]);
+    const doel = eerst.find(x => x.k) || later.find(x => x.k);
+    if (doel) doel.rij.push(["Gemeente", (doel.laat ? "Je komt hiervoor wel in aanmerking: tot" : "Tot") + " € 1.800 voor al je isolatie samen, bovenop de ISDE. Vraag uiterlijk 30 december 2026 aan met de offerte; uitvoeren mag tot 12 maanden na de toekenning."]);
   }
   const isoRust = !app && !eerst.length && !nVraag;   // niets om nu aan de isolatie te doen: dan schuiven de latere stappen op naar "nu"
   const isoKlaar = isoRust && !later.length;         // en ook niets meer voor later
@@ -214,12 +215,14 @@ function advies(s, nu){
   const maten = {}, soorten = eerst.filter(x => x.k).length;
   eerst.forEach(x => { if (x.k && x.m2 > 0) maten[x.k] = (maten[x.k] || 0) + x.m2; });
   let schat = null;
-  if (Object.keys(maten).length){
-    schat = bereken(Object.assign({jaar: in2026 ? 2026 : 2027, tweede: soorten >= 2}, maten));
+  if (Object.keys(maten).length && !(s.bj >= 2019)){   // woningen van 2019 of later krijgen geen ISDE
+    schat = bereken(Object.assign({jaar: in2026 ? 2026 : 2027}, maten), nu);
     eerst.forEach(x => {
       if (!x.k || !(x.m2 > 0)) return;
       const regel = schat.regels.find(q => q[0] === ISDE[x.k].t);
-      x.rij.push(["Indicatie", regel ? "± " + eur(regel[2]) + " ISDE (" + regel[1] + (schat.dubbel ? "; het dubbele tarief, omdat je meer dan één soort isolatie doet" : "") + ")." : "Minder dan het minimum van " + ISDE[x.k].min + " m²: daarvoor is er geen ISDE."]);
+      // de spouwmuur krijgt het tarief van het jaar waarin hij gevuld wordt: in 2026 het bedrag van 2027 erbij
+      const in2027 = regel && x.k === "spouw" && in2026 ? " Wordt de muur in 2027 gevuld, dan is het ± " + eur(regel[2] * ISDE.spouw.e[2027] / ISDE.spouw.e[2026]) + "." : "";
+      x.rij.push(["Indicatie", regel ? "± " + eur(regel[2]) + " ISDE (" + regel[1] + (schat.dubbel ? "; het dubbele tarief, omdat je meer dan één soort isolatie doet" : "") + ")." + in2027 : "Minder dan het minimum van " + ISDE[x.k].min + " m²: daarvoor is er geen ISDE."]);
     });
   }
 
@@ -267,7 +270,7 @@ function advies(s, nu){
       ["Regels","Het kabinet wil dat vanaf 2029 bij vervanging van de ketel een slimme hybride warmtepomp (of volledig elektrisch) de norm is. Dat is nog geen wet."]];
     if (nOpen && !app) rij.push(["Combineren","Komt de warmtepomp binnen 24 maanden na een isolatiemaatregel, dan verdubbelt de ISDE voor die isolatie."]);
     rij.push(["Praktisch","De buitenunit mag op de erfgrens met de buren niet meer dan 40 dB maken." + fase]);
-    st.push({t: oudK ? "Offerte vragen voor een hybride warmtepomp" : "Verwarming: ketel laten uitdienen",
+    st.push({t: app ? "Verwarming: overleg met de VvE" : oudK ? "Offerte vragen voor een hybride warmtepomp" : "Verwarming: ketel laten uitdienen",
       sub: !s.kl ? "Vul de leeftijd van de ketel in voor een scherper advies" : s.kl < 10 ? "Ketel van " + s.kl + " jaar: laten zitten" : !oudK ? "Ketel van " + s.kl + " jaar: alvast rondkijken" : "Ketel van " + s.kl + " jaar: regel het vóór hij stukgaat, dan hoef je niet in de kou te kiezen",
       w: oudK ? (isoRust ? "nu" : "gauw") : "later", rij});
   }

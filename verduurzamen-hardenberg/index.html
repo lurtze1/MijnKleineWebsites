@@ -135,7 +135,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <p>Wil je weten wat dit voor jouw huis betekent? Schets onder <span class="lnk" data-go="advies">Mijn situatie</span> wat er al gedaan is; dan krijg je de stappen in jouw volgorde.</p>
     </div>
 
-    <div class="fb no"><div><b>Dit moet je vóór 31 december 2026 geregeld hebben</b>
+    <div class="fb no" data-tot="2026-12-31"><div><b>Dit moet je vóór 31 december 2026 geregeld hebben</b>
       <ul style="margin:4px 0 0;padding-left:18px">
         <li><b>Gemeentelijke isolatiesubsidie (tot € 1.800) aanvragen.</b> De regeling vervalt volgens de tekst op 31 december 2026 (op overheid.nl geldt ze tot en met 30 december), of eerder als het budget op is. Vraag vooraf aan met een offerte, dan is het geld gereserveerd en heb je daarna 12 maanden om het uit te voeren. Het aanvraagportaal noemt "aanvragen mogelijk t/m 30-06-2027", maar dat staat niet in de regeling; dien uiterlijk 30 december in en bel het Energieloket (085 023 22 22) of er nog budget is.</li>
         <li><b>Spouwmuur of dak laten isoleren?</b> Dat lukt deze winter meestal niet meer, vanwege de regels voor vleermuizen en vogels (zie stap 1). Vraag de gemeentelijke subsidie wel nu aan met de offerte. Wordt de spouwmuur in 2027 gevuld, dan geeft de ISDE € 6 in plaats van € 5,25 per m².</li>
@@ -715,7 +715,8 @@ function schrijfHash(v){
   NUM.concat(A_NUM).forEach(k => { if ($(k).value.trim()) p.set(k, $(k).value.trim()); });
   CHK.concat(A_CHK).forEach(k => { if ($(k).checked !== $(k).defaultChecked) p.set(k, $(k).checked ? 1 : 0); });
   A_SEL.forEach(k => { if ($(k).selectedIndex > 0) p.set(k, $(k).value); });
-  if (v.jaar !== JAAR_NU) p.set("jaar", v.jaar);
+  // het jaar staat in de link zodra er iets is ingevuld: een bewaarde berekening blijft dan na de jaarwisseling hetzelfde
+  if (v.jaar !== JAAR_NU || NUM.concat(CHK).some(k => p.has(k))) p.set("jaar", v.jaar);
   history.replaceState(null, "", "#" + p.toString());
 }
 function leesHash(){
@@ -725,7 +726,8 @@ function leesHash(){
   CHK.concat(A_CHK).forEach(k => { $(k).checked = p.has(k) ? p.get(k) === "1" : $(k).defaultChecked; });
   // een keuze die niet (meer) bestaat valt terug op de eerste optie
   A_SEL.forEach(k => { $(k).value = p.get(k) || ""; if ($(k).selectedIndex < 0) $(k).selectedIndex = 0; });
-  $("jaar").value = ["2026", "2027"].includes(p.get("jaar")) ? p.get("jaar") : String(JAAR_NU);
+  // een oude link met invoer maar zonder jaar is van 2026; een lege Rekenhulp begint op het jaar van vandaag
+  $("jaar").value = ["2026", "2027"].includes(p.get("jaar")) ? p.get("jaar") : NUM.concat(CHK).some(k => p.has(k)) ? "2026" : String(JAAR_NU);
   return p.get("t");
 }
 
@@ -751,6 +753,8 @@ $("a_zoek").onclick = zoekAdres;
 $("a_bag").addEventListener("click", e => { const b = e.target.closest("[data-adres]"); if (b) vulUitBag(adresKeuze[+b.dataset.adres]).catch(bagFout); });
 $("wis").onclick = () => { NUM.forEach(k => $(k).value = ""); CHK.forEach(k => $(k).checked = $(k).defaultChecked); $("jaar").value = String(JAAR_NU); toon(); };
 
+// wat een einddatum heeft (data-tot) verdwijnt daarna vanzelf
+document.querySelectorAll("[data-tot]").forEach(e => e.hidden = new Date() > new Date(e.dataset.tot + "T23:59:59"));
 (function aftel(){
   const d = Math.ceil((GEMEENTE_EIND - new Date()) / 864e5);
   $("aftel").textContent = d > 1 ? "nog " + d + " dagen (t/m 30 december 2026)" : d === 1 ? "nog 1 dag (t/m 30 december 2026)" : "vervallen per 31 december 2026; vraag naar een vervolg";
