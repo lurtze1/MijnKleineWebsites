@@ -1,0 +1,207 @@
+// Openbare voorbeeldhuizen als tests. Draaien: node --test verduurzamen-hardenberg/engine.test.js
+// De getallen zijn op 28 november 2026 overgenomen uit:
+//   MC   Milieu Centraal: de vier voorbeeldhuizen (tussenwoning, hoekwoning, twee-onder-een-kap, vrijstaand) per maatregel,
+//        milieucentraal.nl/energie-besparen/isoleren-en-besparen/. De subsidie in die tabellen is voor één maatregel.
+//   RVO  de meldcodelijst warmtepompen, rvo.nl/subsidies-financiering/isde/meldcodelijsten/warmtepompen
+//   VW   RVO, Voorbeeldwoningen 2022 bestaande bouw: de m² per bouwdeel en de isolatiewaarde van nu
+//   CBS  de methode Woningtype: buren tellen in de pandomtrekken van de BAG
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const E = require('./engine.js');
+
+const NU = new Date(2026, 10, 28);   // de dag van de controle; de gemeentelijke regeling loopt dan nog
+const isde = v => E.bereken(Object.assign({ jaar: 2026 }, v));
+const dichtbij = (wij, bron, marge, wat) => assert.ok(Math.abs(wij - bron) <= marge, `${wat}: wij ${wij}, bron ${bron}`);
+
+test('ISDE isolatie: voorbeelden van Milieu Centraal waar de m² bij staan', () => {
+  // plat dak: m² en subsidie; MC rondt af op € 50 of € 100
+  for (const [m2, mc] of [[51, 800], [55, 900], [59, 1000], [127, 2100]]) dichtbij(isde({ dak: m2 }).isolatie, mc, 50, `plat dak ${m2} m²`);
+  // alle ramen van de hoekwoning (22 m²) naar HR++: € 4.700, na subsidie € 4.150
+  assert.equal(isde({ hr: 22 }).isolatie, 4700 - 4150);
+  // een uitbouw van 16 m² plat dak: € 260, "maar dan moet je ten minste 20 m² dak isoleren", samen met een ander dak mag
+  const uitbouw = isde({ dak: 16 });
+  assert.equal(uitbouw.isolatie, 0);
+  assert.ok(uitbouw.meld.some(m => /te weinig m²/.test(m[1])));
+  assert.equal(isde({ dak: 16, zolder: 30 }).regels.find(r => r[0] === 'Dak')[2], 260);
+  // "Bij twee maatregelen wordt het subsidiebedrag verdubbeld"
+  const twee = isde({ spouw: 38, vloer: 47 });
+  assert.equal(twee.dubbel, true);
+  assert.equal(twee.isolatie, 2 * (isde({ spouw: 38 }).isolatie + isde({ vloer: 47 }).isolatie));
+});
+
+test('ISDE isolatie: bedragen van Milieu Centraal met de m² van de RVO-voorbeeldwoning', () => {
+  // MC noemt bij deze tabellen geen m². Met de m² van de voorbeeldwoning 1965-1974 (vrijstaande vloer: 1975-1991) moet het
+  // bedrag binnen 10% uitkomen. Volgorde: tussenwoning, hoekwoning, twee-onder-een-kap, vrijstaand.
+  const gevallen = [
+    ['spouw', 37.67, 200], ['spouw', 87.40, 450], ['spouw', 91.68, 450], ['spouw', 126.68, 700],
+    ['vloer', 48.30, 260], ['vloer', 50.00, 280], ['vloer', 61.45, 350], ['vloer', 93.00, 500],
+    ['dak', 55.60, 850], ['dak', 56.53, 900], ['dak', 61.56, 950], ['dak', 94.50, 1500]];
+  for (const [k, m2, mc] of gevallen) dichtbij(isde({ [k]: m2 }).isolatie, mc, 0.1 * mc, `${k} ${m2} m²`);
+  // bodemisolatie in de hoekwoning krijgt € 150: dat is 50 m², de vloer van de voorbeeldwoning
+  assert.equal(isde({ bodem: 50 }).isolatie, 150);
+  // het glasoppervlak volgt uit de HR++-tabel (subsidie gedeeld door € 25); dezelfde huizen met triple glas in nieuwe kozijnen
+  for (const [hr, triple] of [[500, 2300], [550, 2400], [600, 2700], [750, 3400]]) dichtbij(isde({ triple: hr / 25 }).isolatie, triple, 100, `triple ${hr / 25} m²`);
+});
+
+test('ISDE warmtepomp: toestellen van de RVO-meldcodelijst', () => {
+  // [meldcode, subsidiabel vermogen in kW, subsidiebedrag vanaf 1-1-2026]; lucht-water, hybride en volledig elektrisch.
+  // De lijst op de site toont het energielabel niet: het bedrag moet de formule zijn, met of zonder de € 200 voor A+++.
+  const lijst = [['KA32775', 14, 4375], ['KA32774', 13, 4150], ['KA32773', 11, 3700], ['KA32772', 8, 3025], ['KA32771', 6, 2575],
+    ['KA32770', 4, 2125], ['KA32769', 9, 3250], ['KA22462', 24, 6425], ['KA22459', 5, 2350], ['KA22457', 10, 3475]];
+  for (const [code, kw, rvo] of lijst) {
+    const zonder = isde({ wp: true, kw }).wp, met = isde({ wp: true, kw, appp: true }).wp;
+    assert.ok(rvo === zonder || rvo === met, `${code} (${kw} kW): RVO ${rvo}, wij ${zonder} of ${met}`);
+  }
+  // beide komen voor: 24 kW zonder de bonus, de hybride van 5 kW met
+  assert.equal(isde({ wp: true, kw: 24 }).wp, 6425);
+  assert.equal(isde({ wp: true, kw: 5, appp: true }).wp, 2350);
+});
+
+// VW: soort | bouwjaar midden in de periode | vloer m² | Rc | dichte gevel m² | Rc | hellend dak m² | Rc | plat dak m² | raam m² | U
+const VW = `vrij|1960|89.59|0.15|131.12|0.35|84.42|2.50|29.31|28.36|1.8
+vrij|1970|112.90|0.17|126.68|0.43|94.50|0.86|24.56|38.08|2.9
+vrij|1983|93.00|0.52|126.42|1.30|100.86|1.30|19.60|31.40|2.9
+vrij|1998|102.21|2.5|133.30|2.5|116.80|2.5|18.75|39.06|2.9
+vrij|2010|110.82|2.5|152.78|2.5|112.15|2.5|21.05|37.72|1.8
+vrij|2016|92.80|3.5|176.12|4.5|124.00|6.0|19.51|46.08|1.8
+twee|1960|66.58|0.15|87.26|0.35|53.60|0.72|20.73|22.92|1.8
+twee|1970|61.45|0.17|91.68|0.43|61.56|0.86|11.06|30.19|2.9
+twee|1983|61.40|1.30|94.22|1.30|64.40|1.30|14.80|24.23|2.9
+twee|1998|68.95|2.5|103.30|2.5|65.12|2.5|19.02|27.22|2.9
+twee|2010|68.08|2.5|109.66|2.5|72.60|2.5|11.70|28.26|1.8
+twee|2016|66.06|3.5|93.94|4.5|75.85|6.0|0|21.34|1.8
+tussen|1935|48.72|0.15|41.58|0.35|42.58|2.0|14.67|19.30|2.9
+tussen|1955|44.21|0.15|39.78|0.35|48.00|0.72|0|19.86|2.9
+tussen|1970|48.30|0.17|37.67|0.43|55.60|0.86|0|24.98|2.9
+tussen|1983|49.15|0.52|37.86|1.30|58.40|1.30|0|18.17|2.9
+tussen|1998|54.04|2.5|46.38|2.5|53.19|2.5|15.14|22.37|1.8
+tussen|2010|51.48|2.5|41.11|2.5|61.67|2.5|0|19.80|1.8
+tussen|2016|52.30|3.5|42.29|4.5|60.24|6.0|10.15|18.00|1.8
+hoek|1935|54.15|0.15|86.72|0.35|50.48|0.22|21.80|21.32|2.9
+hoek|1955|46.60|0.15|86.02|0.35|48.15|0.85|12.72|20.10|1.8
+hoek|1970|50.00|0.17|87.40|0.43|56.53|0.86|0|26.60|2.9
+hoek|1983|50.00|0.52|88.70|1.30|58.46|1.30|0|18.82|2.9
+hoek|1998|62.03|2.5|103.60|2.5|58.82|2.5|17.33|23.39|2.9
+hoek|2010|56.80|2.5|110.98|2.5|59.38|2.5|10.22|26.93|1.8
+hoek|2016|55.70|3.5|95.20|4.5|61.60|6.0|0|19.22|1.8`.split('\n').map(r => {
+  const a = r.split('|');
+  return { wt: a[0], bj: +a[1], vl: +a[2], rvl: +a[3], gv: +a[4], rgv: +a[5], hd: +a[6], rhd: +a[7], pd: +a[8], gl: +a[9], u: +a[10] };
+});
+// Van isolatiewaarde naar de keuzes in de schets: een gevel onder Rc 1 is een lege spouw, een dak onder Rc 0,5 is niet
+// geïsoleerd en onder Rc 3,5 matig, een vloer onder Rc 1 is niet geïsoleerd, U 2,9 is dubbel glas en U 1,8 is HR++.
+const schets = (h, extra) => Object.assign({}, E.A_MEER, {
+  bj: h.bj, kl: 8, pv: 0, lb: '?', wt: h.wt, pl: 'elders', hb: true, mon: false, meer: true, bo: false, ba: false, ink: true, vn: 'nat', vw: 'ketel',
+  gv: h.rgv < 1 ? 'leeg' : 'gevuld', dk: h.rhd < 0.5 ? 'niet' : h.rhd < 3.5 ? 'matig' : 'goed', vl: h.rvl < 1 ? 'niet' : 'goed', gl: h.u >= 2.9 ? 'dubbel' : 'hr',
+  ds: 'schuin', dd: h.rhd >= 0.5 && h.rhd < 3.5 ? Math.round(h.rhd / 0.27) : 0, mg: h.gv, md: h.hd + h.pd, mv: h.vl, mgl: h.gl }, extra);
+const huis = (wt, bj) => VW.find(h => h.wt === wt && h.bj === bj);
+const stap = (r, begin) => r.stappen.find(x => x.t.startsWith(begin));
+const volgorde = r => r.stappen.filter(x => x.w !== 'klaar').map(x => x.t);
+
+test('Advies: de 26 grondgebonden voorbeeldwoningen van RVO', () => {
+  for (const h of VW) {
+    const s = schets(h), r = E.advies(s, NU), naam = `${h.wt} ${h.bj}`;
+    // een lege spouw is altijd de eerste stap
+    if (s.gv === 'leeg') assert.deepEqual([r.stappen[0].t, r.stappen[0].w], ['Spouwmuur laten vullen', 'nu'], naam);
+    // dubbel glas wacht zolang er iets anders te isoleren valt, en een dak met wat isolatie wacht tot het open gaat
+    const nuIsoleren = r.stappen.some(x => x.w === 'nu' && /^(Spouwmuur|Dak isoleren|Vloer)/.test(x.t));
+    if (s.gl === 'dubbel' && nuIsoleren) assert.equal(stap(r, 'Glas').w, 'later', naam);
+    if (s.dk === 'matig') assert.equal(stap(r, 'Dak bijisoleren').w, 'later', naam);
+    // de gemeentelijke regeling: gebouwd vóór 1992 met minstens twee bouwdelen die nog kunnen
+    if (h.bj < 1992) assert.equal(r.gem, 'ja', naam);
+    // de indicatie telt alleen wat nu wordt aangeraden
+    if (r.schat) assert.ok(r.schat.isolatie > 0 && r.schat.regels.every(q => r.stappen.some(x => x.k && E.ISDE[x.k].t === q[0] && x.w !== 'later')), naam);
+  }
+});
+
+test('Advies: volgorde en bedragen voor drie voorbeeldwoningen', () => {
+  // hoekwoning van vóór 1946: niets geïsoleerd, dubbel glas. Het dak komt vóór de vloer.
+  const oud = E.advies(schets(huis('hoek', 1935)), NU);
+  assert.deepEqual(volgorde(oud).slice(0, 2), ['Spouwmuur laten vullen', 'Dak isoleren']);
+  assert.ok(volgorde(oud).indexOf('Dak isoleren') < volgorde(oud).indexOf('Vloer of bodem isoleren'));
+  assert.equal(stap(oud, 'Vloer').w, 'gauw');
+  assert.equal(stap(oud, 'Glas').w, 'later');
+  // drie soorten isolatie: het dubbele tarief over de m² van de voorbeeldwoning
+  dichtbij(oud.schat.isolatie, 86.72 * 10.5 + (50.48 + 21.80) * 32.5 + 54.15 * 11, 0.01, 'hoekwoning 1935');
+
+  // tussenwoning 1965-1974: lege spouw, 3 cm in het dak, kale vloer, dubbel glas
+  const rij = E.advies(schets(huis('tussen', 1970)), NU);
+  assert.deepEqual(volgorde(rij).slice(0, 2), ['Spouwmuur laten vullen', 'Vloer of bodem isoleren']);
+  dichtbij(rij.schat.isolatie, 37.67 * 10.5 + 48.30 * 11, 0.01, 'tussenwoning 1970');
+
+  // nieuwbouw van 2015-2018: niets te isoleren
+  const nieuw = E.advies(schets(huis('vrij', 2016)), NU);
+  assert.equal(stap(nieuw, 'Isolatie').w, 'klaar');
+  assert.equal(nieuw.schat, null);
+});
+
+test('Advies: wat wacht, schuift de rest niet naar achteren', () => {
+  // vrijstaand 1992-2005: alleen dubbel glas en een dak op Rc 2,5. Niets om nu te isoleren, dus zonnepanelen zijn de volgende stap.
+  const r = E.advies(schets(huis('vrij', 1998)), NU);
+  assert.equal(stap(r, 'Glas').w, 'later');
+  assert.equal(stap(r, 'Dak bijisoleren').w, 'later');
+  assert.equal(stap(r, 'Zonnepanelen leggen').w, 'nu');
+  assert.equal(stap(r, 'Isolatie'), undefined);
+  // gaan de pannen er toch af, dan gaat het dak wel mee
+  assert.equal(stap(E.advies(schets(huis('vrij', 1998), { dv: true }), NU), 'Dak bijisoleren').w, 'nu');
+  // enkel glas wacht niet, en kozijnen die aan vervanging toe zijn ook niet
+  assert.equal(stap(E.advies(schets(huis('vrij', 1998), { gl: 'enkel' }), NU), 'Glas').w, 'nu');
+  assert.equal(stap(E.advies(schets(huis('vrij', 1998), { kz: 'slecht' }), NU), 'Nieuwe kozijnen').w, 'nu');
+});
+
+test('Advies: met de gemeentelijke subsidie loont dubbel glas wel', () => {
+  // twee-onder-een-kap 1975-1991: gevel en vloer zijn bij de bouw geïsoleerd; open staan het dak (matig) en het dubbele glas
+  const h = huis('twee', 1983);
+  const voor = E.advies(schets(h), NU);
+  assert.equal(voor.gem, 'ja');
+  assert.equal(stap(voor, 'Glas').w, 'nu');
+  assert.match(stap(voor, 'Glas').sub, /gemeente/);
+  assert.ok(stap(voor, 'Glas').rij.some(q => q[0] === 'Gemeente'));
+  // na 30 december 2026 is de regeling voorbij en wacht het glas weer
+  const na = E.advies(schets(h), new Date(2027, 0, 15));
+  assert.equal(na.gem, 'voorbij');
+  assert.equal(stap(na, 'Glas').w, 'later');
+});
+
+test('Besparing: de tabellen van Milieu Centraal (m³ gas per jaar)', () => {
+  const rij = k => ['tussen', 'hoek', 'twee', 'vrij'].map(w => E.BESPAAR[k][w]);
+  assert.deepEqual(rij('spouw'), [180, 400, 400, 600]);
+  assert.deepEqual(rij('vloer'), [80, 130, 170, 250]);
+  assert.deepEqual(rij('dak'), [320, 340, 360, 550]);
+  assert.deepEqual(rij('zolder'), [140, 150, 150, 240]);
+  assert.deepEqual(rij('dakMatig'), [65, 70, 75, 120]);
+  assert.deepEqual(rij('glasEnkel'), [250, 260, 290, 370]);
+  assert.deepEqual(rij('glasDubbel'), [65, 70, 75, 100]);
+  assert.deepEqual(['tussen', 'hoek', 'twee', 'vrij'].map(w => E.KOSTEN_HR[w]), [4400, 4700, 5500, 7000]);
+  // bij de zoldervloer hoort het getal van de zoldervloer, niet dat van het dak
+  const zolder = stap(E.advies(schets(huis('tussen', 1955), { dk: 'niet', ds: 'zolder' }), NU), 'Zoldervloer');
+  const tekst = zolder.rij.find(q => q[0] === 'Besparing')[1];
+  assert.match(tekst, /± 140 m³/);
+  assert.doesNotMatch(tekst, /320/);
+});
+
+// een rechthoekig pand met de linkeronderhoek op (x, y), b meter breed en d meter diep
+const pand = (x, y, b = 6, d = 9, n = 1) => ({ n, st: 'Pand in gebruik', r: [[[x, y], [x + b, y], [x + b, y + d], [x, y + d], [x, y]]] });
+
+test('Soort woning: buren tellen zoals het CBS', () => {
+  const a = pand(0, 0), b = pand(6, 0), c = pand(12, 0), d = pand(18, 0);
+  assert.equal(E.gedeeldeLengte(a.r, b.r), 9);
+  assert.equal(E.soortWoning(a, [a, pand(100, 0)]), 'vrij');
+  assert.equal(E.soortWoning(a, [a, b]), 'twee');
+  assert.deepEqual([a, b, c].map(p => E.soortWoning(p, [a, b, c])), ['hoek', 'tussen', 'hoek']);
+  assert.deepEqual([a, b, c, d].map(p => E.soortWoning(p, [a, b, c, d])), ['hoek', 'tussen', 'tussen', 'hoek']);
+  // het voorbeeld van het CBS: een garage zonder adres maakt van twee vrijstaande huizen geen twee-onder-een-kap
+  assert.equal(E.soortWoning(a, [a, pand(6, 0, 3, 6, 0), pand(9, 0)]), 'vrij');
+  // een kier van 10 cm telt als aaneengesloten, 30 cm niet meer
+  assert.equal(E.soortWoning(a, [a, pand(6.1, 0)]), 'twee');
+  assert.equal(E.soortWoning(a, [a, pand(6.3, 0)]), 'vrij');
+  // alleen een hoekpunt of een halve meter gemeen: geen buren
+  assert.equal(E.soortWoning(a, [a, pand(6, 9)]), 'vrij');
+  assert.equal(E.soortWoning(a, [a, pand(6, 8.5)]), 'vrij');
+  // geschakeld via de garage (5 m gedeeld) is voor het CBS een gewone buur
+  assert.equal(E.soortWoning(a, [a, pand(6, 4)]), 'twee');
+  // een pand dat nog gebouwd wordt telt niet mee
+  assert.equal(E.soortWoning(a, [a, Object.assign(pand(6, 0), { st: 'Bouw gestart' })]), 'vrij');
+  // linksom of rechtsom getekend maakt niet uit
+  const om = pand(6, 0); om.r[0].reverse();
+  assert.equal(E.soortWoning(a, [a, om]), 'twee');
+});
