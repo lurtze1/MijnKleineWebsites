@@ -57,7 +57,7 @@ Tests: `node --test api/app.test.js` (draait de echte API met dezelfde cryptocod
 
 ## Energielabel opzoeken
 
-Bij verduurzamen kan "adres opzoeken" ook het energielabel invullen. Dat staat bij RVO in EP-Online, en daar kan een browser niet rechtstreeks bij: er is een persoonlijke sleutel voor nodig. De API geeft het daarom door (`GET /api/energielabel/<BAG-nummer van het adres>`): het nummer gaat naar RVO, en het label, de registratiedatum en de geldigheid komen terug. Er wordt niets bewaard en het nummer komt niet in het log.
+Bij verduurzamen kan "adres opzoeken" ook het energielabel invullen. Dat staat bij RVO in EP-Online, en daar kan een browser niet rechtstreeks bij: er is een persoonlijke sleutel voor nodig. De API geeft het daarom door (`POST /api/energielabel`, met het BAG-nummer van het adres in de body, zodat het in geen URL en dus in geen log staat): het nummer gaat naar RVO, en het label, de registratiedatum en de geldigheid komen terug. Er wordt niets bewaard. Omdat de sleutel persoonlijk is, is het begrensd: 30 keer per 5 minuten per bezoeker en 300 keer per uur voor alle bezoekers samen.
 
 Zonder sleutel staat dit uit (`/api/health` zegt dat erbij) en verwijst de pagina naar ep-online.nl. Aanzetten:
 
