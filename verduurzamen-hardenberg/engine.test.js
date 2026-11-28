@@ -162,6 +162,26 @@ test('Advies: met de gemeentelijke subsidie loont dubbel glas wel', () => {
   assert.equal(stap(na, 'Glas').w, 'later');
 });
 
+test('Advies: HR en HR+ tellen als glas dat nog beter kan', () => {
+  // de gemeentelijke regeling noemt het vervangen van "enkelglas, oud dubbel glas of HR-glas door minimaal HR++ glas"
+  const h = huis('twee', 1983);   // gevel en vloer geïsoleerd, dak matig: met het glas erbij twee bouwdelen
+  const voor = E.advies(schets(h, { gl: 'hrplus' }), NU);
+  assert.equal(voor.gem, 'ja');
+  assert.equal(stap(voor, 'Glas').w, 'nu');
+  assert.match(stap(voor, 'Glas').sub, /gemeente/);
+  // zonder de gemeentelijke subsidie wacht het, net als gewoon dubbel glas; een eigen besparingscijfer is er niet
+  const na = stap(E.advies(schets(h, { gl: 'hrplus' }), new Date(2027, 0, 15)), 'Glas');
+  assert.equal(na.w, 'later');
+  assert.match(na.sub, /^HR of HR\+ vervangen bespaart weinig/);
+  assert.match(na.rij.find(q => q[0] === 'Besparing')[1], /minder op dan de ± 75 m³/);
+  // enkel glas ernaast: gewoon nu
+  assert.equal(stap(E.advies(schets(h, { gl: 'enkel' }), new Date(2027, 0, 15)), 'Glas').w, 'nu');
+  // HR++ is klaar: geen glasstap, en met alleen het dak open geen "ja" meer
+  const klaar = E.advies(schets(h, { gl: 'hr' }), NU);
+  assert.equal(stap(klaar, 'Glas'), undefined);
+  assert.equal(klaar.gem, 'misschien');
+});
+
 test('Besparing: de tabellen van Milieu Centraal (m³ gas per jaar)', () => {
   const rij = k => ['tussen', 'hoek', 'twee', 'vrij'].map(w => E.BESPAAR[k][w]);
   assert.deepEqual(rij('spouw'), [180, 400, 400, 600]);

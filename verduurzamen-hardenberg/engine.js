@@ -98,8 +98,9 @@ function advies(s, nu){
   const maand = nu.getMonth() + 1, in2026 = nu.getFullYear() <= 2026;
   const dagen = Math.ceil((GEMEENTE_EIND - nu) / 864e5);
   const app = s.wt === "app", tel = o => Object.values(o).filter(Boolean).length, cm = x => nl(x, 1).replace(",0", "");
-  // de vier bouwdelen van de gemeentelijke regeling: gevel, dak/zolder, vloer/bodem en glas
-  const open = {gevel: s.gv === "leeg" || s.gv === "massief", dak: s.dk === "niet" || s.dk === "matig", vloer: s.vl === "niet", glas: s.gl === "enkel" || s.gl === "dubbel"};
+  // de vier bouwdelen van de gemeentelijke regeling: gevel, dak/zolder, vloer/bodem en glas. Bij glas noemt de regeling het
+  // vervangen van "enkelglas, oud dubbel glas of HR-glas door minimaal HR++ glas": HR en HR+ tellen dus ook als open
+  const open = {gevel: s.gv === "leeg" || s.gv === "massief", dak: s.dk === "niet" || s.dk === "matig", vloer: s.vl === "niet", glas: s.gl === "enkel" || s.gl === "dubbel" || s.gl === "hrplus"};
   const vraag = {gevel: s.gv === "?", dak: s.dk === "?", vloer: s.vl === "?", glas: s.gl === "?"};
   const nOpen = tel(open), nVraag = tel(vraag), oud = s.bj > 0 && s.bj < 1992, labelDG = "DEFG".includes(s.lb);
 
@@ -149,12 +150,14 @@ function advies(s, nu){
         : s.kz === "goed" ? {k:"hr", t:"HR++ glas in de bestaande kozijnen", sub:"De kozijnen zijn nog goed: alleen het glas vervangen", rij:[["Subsidie", (in2026 ? "ISDE € 25 per m² voor HR++ (2027: € 30)." : "ISDE € 30 per m² voor HR++.") + " Minimaal 3 m². Triple glas in bestaande kozijnen krijgt hetzelfde bedrag als HR++."]]}
         : {k:"hr", t:"Glas vervangen door HR++ of triple", sub: s.gl === "enkel" ? "Begin met het enkel glas; kan het hele jaar" : "Kan het hele jaar", rij:[["Subsidie", in2026 ? "ISDE € 25 per m² voor HR++ (2027: € 30) en € 111 per m² voor triple glas in nieuwe kozijnen (2027: € 55). Minimaal 3 m²." : "ISDE € 30 per m² voor HR++ en € 55 per m² voor triple glas in nieuwe kozijnen. Minimaal 3 m²."]].concat(termijn)};
       g.m2 = s.mgl;
-      const enkel = s.gl === "enkel";
-      if (g.k === "hr") g.rij = g.rij.concat(bespaar(enkel ? "glasEnkel" : "glasDubbel", "als je in het hele huis " + (enkel ? "enkel" : "dubbel") + " glas vervangt door HR++"));
+      const enkel = s.gl === "enkel", hrplus = s.gl === "hrplus";
+      // voor HR en HR+ geeft Milieu Centraal geen eigen cijfer: het is minder dan bij gewoon dubbel glas
+      if (g.k === "hr") g.rij = g.rij.concat(!hrplus ? bespaar(enkel ? "glasEnkel" : "glasDubbel", "als je in het hele huis " + (enkel ? "enkel" : "dubbel") + " glas vervangt door HR++")
+        : BESPAAR.glasDubbel[s.wt] ? [["Besparing","HR en HR+ isoleren al beter dan gewoon dubbel glas. Vervangen door HR++ levert daardoor minder op dan de ± " + nl(BESPAAR.glasDubbel[s.wt], 0) + " m³ gas per jaar die Milieu Centraal voor gewoon dubbel glas in een " + WONING[s.wt] + " rekent."]] : []);
       if (s.gw === "boven"){ g.laat = g.metGemeente = true; g.sub = "Alleen in slaapkamers of op zolder: minder dringend, daar stook je weinig"; }
       else if (!enkel && s.kz !== "slecht"){
-        // dubbel glas in kozijnen die nog meegaan: volgens de voorbeeldhuizen de maatregel die zich het langzaamst terugverdient
-        g.laat = g.metGemeente = true; g.sub = "Dubbel glas vervangen bespaart weinig: doe het als het glas of de kozijnen toch aan vervanging toe zijn";
+        // dubbel glas (of HR, HR+) in kozijnen die nog meegaan: volgens de voorbeeldhuizen de maatregel die zich het langzaamst terugverdient
+        g.laat = g.metGemeente = true; g.sub = (hrplus ? "HR of HR+ vervangen" : "Dubbel glas vervangen") + " bespaart weinig: doe het als het glas of de kozijnen toch aan vervanging toe zijn";
         if (KOSTEN_HR[s.wt]) g.rij.push(["Kosten","HR++ in alle ramen kost voor een " + WONING[s.wt] + " gemiddeld " + eur(KOSTEN_HR[s.wt]) + ", vóór subsidie. Bron: Milieu Centraal."]);
       }
       else if (s.gw === "woon") g.sub = "Begin in de woonruimtes: daar stook je het meest";
