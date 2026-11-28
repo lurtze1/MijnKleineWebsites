@@ -5,7 +5,7 @@ Losse, kleine websites. Elke map is één site met een eigen `index.html`, zonde
 | Site | Wat het is |
 |---|---|
 | [`uwv-rekenhulp/`](uwv-rekenhulp/) | Rekenhulp voor de WIA (WGA/IVA) en Ziektewet. Hoe dicht zit je bij de 65%-grens, wat krijg je per maand bij werken naast je uitkering, en hoe zitten no-riskpolis en doelgroepregister in elkaar. Met uitleg bij elk veld en bronnen in `docs/research/`. Rekentests: `node --test uwv-rekenhulp/engine.test.js`. |
-| [`verduurzamen-hardenberg/`](verduurzamen-hardenberg/) | Huis verduurzamen in de gemeente Hardenberg: stappenplan (isoleren → zonnepanelen → eigen stroom zelf gebruiken → hybride → batterij), subsidies (gemeente + ISDE), leningen (Warmtefonds), een rekenhulp voor de subsidiebedragen en de regels die eraan komen. Stand november 2026, met bronnen per onderdeel. |
+| [`verduurzamen-hardenberg/`](verduurzamen-hardenberg/) | Huis verduurzamen in de gemeente Hardenberg: stappenplan (isoleren → zonnepanelen → eigen stroom zelf gebruiken → hybride → batterij), subsidies (gemeente + ISDE), leningen (Warmtefonds), een rekenhulp voor de subsidiebedragen, de regels die eraan komen en een tab "Mijn situatie" waar je je huis schetst en de volgende stap krijgt. Stand november 2026, met bronnen per onderdeel. |
 | [`rekentrainer/`](rekentrainer/) | Oefenen voor het rekenexamen 3F (mbo). Steeds nieuwe sommen in de vier examendomeinen (getallen, verhoudingen, meten & meetkunde, verbanden), met uitleg per stap en een onderwerpkiezer. |
 
 ## Gedeelde stijl

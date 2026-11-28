@@ -33,7 +33,17 @@ p{margin:0}
 .stap > summary .ti{padding:6px 10px;font-weight:bold;color:var(--ink)}
 .stap > summary .ti small{display:block;font-weight:normal;color:var(--muted)}
 .stap > summary .wn{padding:0 10px;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
-.wn.nu{color:var(--bad-ink)} .wn.gauw{color:var(--warn-ink)} .wn.later{color:var(--muted)}
+.wn.nu{color:var(--bad-ink)} .wn.gauw{color:var(--warn-ink)} .wn.later{color:var(--muted)} .wn.klaar{color:var(--ok-ink)}
+.stap.af > summary .nr{background:var(--grey-500)}
+#a_uit{display:flex;flex-direction:column;gap:10px}
+#a_top,#a_meld{display:flex;flex-direction:column;gap:6px}
+#a_actie{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+#a_actie:empty{display:none}
+.form .meer{border-left:3px solid var(--accent-line);padding-left:8px}
+.chk.weet{background:#fff;border:1px solid var(--accent-line);padding:6px 8px}
+.chk.weet b{color:var(--accent-text)}
+/* terug naar de tabs: alleen op telefoonbreedte, zie de mediaquery */
+#omhoog{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom, 0px));z-index:5;padding:10px 12px;box-shadow:1px 2px 0 var(--grey-400)}
 .stap .in{padding:10px;display:flex;flex-direction:column;gap:8px}
 .stap dl{margin:0;display:grid;grid-template-columns:110px 1fr;gap:4px 10px}
 .stap dt{font-weight:bold;color:var(--accent-text)}
@@ -57,11 +67,39 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
   .stap > summary .nr{grid-row:1 / span 2}
   .stap > summary .wn{grid-column:2;padding:0 10px 6px}
   .stap dl{grid-template-columns:1fr}
+  /* grotere aanraakvlakken en iets grotere kleine letters */
+  .topics{gap:0 18px}
+  .topics button{padding:11px 0 13px;font-size:14px}
+  .field input{padding:10px 0}
+  .knop{padding:10px 14px;font-size:13px}
+  select{padding:9px 6px;width:100%}
+  .chk{font-size:14px;gap:10px;padding:7px 0;align-items:center}
+  .chk.weet{padding:9px 10px}
+  .chk input{width:22px;height:22px;margin:0}
+  .lbl{font-size:13px} .lbl small{font-size:12px}
+  .stap > summary .ti{padding:9px 10px} .stap > summary .ti small{font-size:12px}
+  .stap > summary .wn{font-size:11px}
+  .hint,.bron{font-size:12px} .bron{line-height:2} .pill{font-size:10px}
+  .kpi small{font-size:11px}
+  button.lnk{padding:10px 0!important}
+  #omhoog:not([hidden]){display:block}
+  /* brede tabellen: elke rij een kaartje onder elkaar, in plaats van opzij schuiven */
+  table.vt.stapel thead{display:none}
+  table.vt.stapel tr{display:block;padding:6px 0;border-bottom:2px solid var(--grey-400)}
+  table.vt.stapel th,table.vt.stapel td{display:block;border:0;padding:2px 8px;text-align:left;white-space:normal}
+  table.vt.stapel tbody th{background:none;color:var(--ink);font-size:13px}
+  table.vt.stapel tbody tr:nth-child(even) td{background:none}
+  table.vt.stapel tbody tr:nth-child(even){background:var(--grey-50)}
+  table.vt.stapel td:empty{display:none}
+  #t_isde td::before,#t_tijd td:nth-child(3)::before{font-weight:bold;color:var(--ink-soft)}
+  #t_isde td:nth-child(2)::before{content:"Eén maatregel: "} #t_isde td:nth-child(3)::before{content:"Twee of meer: "}
+  #t_isde td:nth-child(4)::before{content:"Oppervlak in m²: "} #t_isde td:nth-child(5)::before{content:"Eis: "}
+  #t_tijd td:nth-child(3)::before{content:"Hoe zeker: "}
 }
 </style>
 
 <div class="page" id="app" data-dom="stappen">
-  <div class="topbar"><a href="../">« alle sites</a> | <span>Huis verduurzamen</span> | <span>gemeente Hardenberg</span> | <span>Stand: 12 november 2026</span></div>
+  <div class="topbar"><a href="../">« alle sites</a> | <span>Huis verduurzamen</span> | <span>gemeente Hardenberg</span> | <span>Stand: 28 november 2026</span></div>
 
   <div class="head">
     <div class="logo">
@@ -74,6 +112,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div class="peil">Gemeentelijke isolatiesubsidie:<br><b id="aftel">…</b></div>
     <nav class="topics" id="topics" role="tablist" aria-label="Onderdeel">
       <button role="tab" data-t="stappen">Stappenplan</button>
+      <button role="tab" data-t="advies">Mijn situatie</button>
       <button role="tab" data-t="subsidies">Subsidies</button>
       <button role="tab" data-t="lenen">Lenen</button>
       <button role="tab" data-t="reken">Rekenhulp</button>
@@ -89,13 +128,15 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <span class="tag"><span>De volgorde in het kort</span></span>
       <p class="q"><b>Eerst isoleren en ventileren</b>, tegelijk <b>zonnepanelen</b>. Daarna je eigen zonnestroom <b>zelf opmaken</b> (warm water via een boiler met slimme sturing). De <b>cv-ketel</b> blijft tot hij aan vervanging toe is; dan wordt het een hybride warmtepomp. Een <b>thuisbatterij</b> komt als laatste.</p>
       <p>Die volgorde volgt uit het geld: op isolatie zit nu de meeste subsidie (en een deel daarvan stopt op 31 december 2026), op zonnepanelen zit alleen 0% btw, en op een batterij zit niets.</p>
+      <p>Wil je weten wat dit voor jouw huis betekent? Schets onder <span class="lnk" data-go="advies">Mijn situatie</span> wat er al gedaan is; dan krijg je de stappen in jouw volgorde.</p>
     </div>
 
     <div class="fb no"><div><b>Dit moet je vóór 31 december 2026 geregeld hebben</b>
       <ul style="margin:4px 0 0;padding-left:18px">
-        <li><b>Gemeentelijke isolatiesubsidie (tot € 1.800) aanvragen.</b> De regeling vervalt volgens de tekst op 31 december 2026, of eerder als het budget op is. Vraag vooraf aan met een offerte, dan is het geld gereserveerd en heb je daarna 12 maanden om het uit te voeren. Het aanvraagportaal noemt "aanvragen mogelijk t/m 30-06-2027", maar dat staat niet in de regeling; reken op 31 december en bel het Energieloket (085 023 22 22) of er nog budget is.</li>
+        <li><b>Gemeentelijke isolatiesubsidie (tot € 1.800) aanvragen.</b> De regeling vervalt volgens de tekst op 31 december 2026 (op overheid.nl geldt ze tot en met 30 december), of eerder als het budget op is. Vraag vooraf aan met een offerte, dan is het geld gereserveerd en heb je daarna 12 maanden om het uit te voeren. Het aanvraagportaal noemt "aanvragen mogelijk t/m 30-06-2027", maar dat staat niet in de regeling; dien uiterlijk 30 december in en bel het Energieloket (085 023 22 22) of er nog budget is.</li>
+        <li><b>Spouwmuur of dak laten isoleren?</b> Dat lukt deze winter meestal niet meer, vanwege de regels voor vleermuizen en vogels (zie stap 1). Vraag de gemeentelijke subsidie wel nu aan met de offerte. Wordt de spouwmuur in 2027 gevuld, dan geeft de ISDE € 6 in plaats van € 5,25 per m².</li>
         <li><b>Wil je triple glas in nieuwe kozijnen?</b> Teken de offerte nog in 2026. De ISDE daarvoor halveert in 2027 (van € 111 naar € 55 per m²). Met een koopbewijs uit 2026 krijg je het oude bedrag, ook als het in 2027 geplaatst wordt.</li>
-        <li><b>Toch al een (hybride) warmtepomp van plan?</b> Zelfde verhaal: het bedrag per kW voor lucht-water-warmtepompen gaat in 2027 van € 225 naar € 120.</li>
+        <li><b>Toch al een (hybride) warmtepomp van plan?</b> Zelfde verhaal: het bedrag per kW voor lucht-water-warmtepompen gaat in 2027 van € 225 naar € 120. Met een offerte die uiterlijk 31 december 2026 getekend is houd je de bedragen van 2026, ook als hij in 2027 geplaatst wordt (dan zonder de nieuwe bonus voor slimme toestellen).</li>
       </ul></div></div>
 
     <details class="stap" open>
@@ -103,7 +144,8 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <div class="in"><dl>
         <dt>Wat</dt><dd>Het <a href="https://energieloketten.nl/hardenberg">Energieloket Hardenberg</a> (Duurzaam Bouwloket, in opdracht van de gemeente) geeft gratis en onafhankelijk advies en doet de subsidiecheck. Telefoon <b>085 023 22 22</b>.</dd>
         <dt>Neem mee</dt><dd>Bouwjaar, energielabel (opzoeken op <a href="https://www.ep-online.nl">ep-online.nl</a>), jaarverbruik gas en stroom, en de leeftijd van de cv-ketel.</dd>
-        <dt>Handig</dt><dd>Via het Energieloket kun je een gratis energiecoach aan huis krijgen. Via de Energiebieb leen je gratis een CO₂-meter en energiemeters. Daarmee zie je of er genoeg geventileerd wordt en welke apparaten veel stroom trekken. De gemeente heeft ook een <a href="https://www.hardenberg.nl/energieloket/energiebespaarroute">energiebespaarroute per woningtype</a>.</dd>
+        <dt>Handig</dt><dd>Een <a href="https://www.hardenberg.nl/bouwen-en-verbouwen/energiecoach">gratis energiecoach</a> (een getrainde vrijwilliger) komt bij je thuis langs. Via de Energiebieb leen je gratis een CO₂-meter en energiemeters. Daarmee zie je of er genoeg geventileerd wordt en welke apparaten veel stroom trekken. De gemeente heeft ook een <a href="https://www.hardenberg.nl/energieloket/energiebespaarroute">energiebespaarroute per woningtype</a>.</dd>
+        <dt>Hulp</dt><dd>De subsidiecoach van de gemeente helpt bij het aanvragen (14 0523 of energieloket@hardenberg.nl). Bij een laag inkomen brengt het Energie Klusteam gratis kleine dingen aan, zoals tochtstrips en radiatorfolie. Moeite met de energierekening? Het <a href="https://www.rijksoverheid.nl/actueel/nieuws/2026/09/29/noodfonds-energie-gaat-open">Noodfonds Energie</a> is open van 4 januari tot en met 7 mei 2027.</dd>
       </dl></div>
     </details>
 
@@ -111,9 +153,10 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <summary><span class="nr">1</span><span class="ti">Isoleren en ventileren<small>Spouwmuur, vloer/bodem, dak, glas, met ventilatie erbij</small></span><span class="wn nu">nu aanvragen</span></summary>
       <div class="in"><dl>
         <dt>Waarom eerst</dt><dd>Wat je niet verliest hoef je niet op te wekken, en elke latere stap (warmtepomp, boiler) wordt er kleiner en goedkoper van. Spouwmuur- en vloer/bodemisolatie verdienen zich meestal het snelst terug.</dd>
-        <dt>Subsidie</dt><dd><b>Gemeente Hardenberg: 100% van de kosten tot € 1.800</b> per woning, eenmalig. Daar bovenop de landelijke <b>ISDE</b>, die <b>verdubbelt bij twee of meer maatregelen</b> binnen 24 maanden. Reken het uit onder <span class="lnk" data-go="reken">Rekenhulp</span>.</dd>
+        <dt>Subsidie</dt><dd><b>Gemeente Hardenberg: 100% van de kosten tot € 1.800</b> per woning, eenmalig. Daar bovenop de landelijke <b>ISDE</b>, die <b>verdubbelt bij twee of meer maatregelen</b> binnen 24 maanden. Reken het uit onder <span class="lnk" data-go="reken">Rekenhulp</span>. Op het arbeidsloon voor isoleren betaal je 9% btw in plaats van 21% als de woning ouder is dan twee jaar.</dd>
         <dt>Ventilatie</dt><dd>Een goed geïsoleerd huis moet actief ventileren, anders krijg je vocht en schimmel. ISDE geeft <b>€ 400</b> voor CO₂-gestuurde ventilatie of WTW, maar alleen samen met een isolatiemaatregel.</dd>
         <dt>Let op</dt><dd>Voor ISDE moet een bedrijf het werk doen (niet zelf), en je vraagt pas <i>na</i> uitvoering aan, binnen 24 maanden. De gemeentelijke subsidie vraag je het liefst <i>vooraf</i> aan met een offerte, zodat het geld gereserveerd is. Achteraf indienen met factuur kan ook, zolang er budget is.</dd>
+        <dt>Natuur</dt><dd>Spouwmuren en daken mag je niet zomaar isoleren: in de spouw en onder de pannen verblijven vaak vleermuizen, huismussen of gierzwaluwen, en die zijn beschermd (Omgevingswet). Kies een bedrijf dat werkt volgens <a href="https://www.natuurvriendelijkisoleren.nl/woningeigenaar/">Natuurvriendelijk Isoleren</a>: dat laat de dieren eerst vertrekken ("natuurvrij maken") en zorgt voor vervangende verblijfplaatsen. Daardoor kan het niet het hele jaar. Een spouwmuur vullen kan in de winter alleen als de muur vóór 1 november natuurvrij is gemaakt, en van april tot en met juli alleen als dat vóór 1 april is gebeurd; voor daken gelden extra voorwaarden. Hardenberg staat niet op de lijst van gemeenten met een eigen gebiedsvergunning (28 november 2026). Vraag de gemeente of het Energieloket welke regels voor jouw adres gelden, zeker in het buitengebied. De provincie Overijssel raadt de eDNA-test af: na een positieve uitslag mag er niet geïsoleerd worden zonder nader onderzoek en een vergunning. De huidige werkwijze geldt volgens de provincie tot en met mei 2027.</dd>
         <dt>Lenen</dt><dd>Energiebespaarlening van het Warmtefonds: 0% rente bij een verzamelinkomen onder € 60.000.</dd>
       </dl></div>
     </details>
@@ -122,7 +165,8 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <summary><span class="nr">2</span><span class="ti">Zonnepanelen<small>Kan tegelijk met stap 1; het dak moet wel eerst geïsoleerd zijn als dat van buitenaf gebeurt</small></span><span class="wn gauw">tegelijk</span></summary>
       <div class="in"><dl>
         <dt>Subsidie</dt><dd>Geen. Wel <b>0% btw</b> op panelen en installatie op een woning. Het Warmtefonds financiert panelen wel.</dd>
-        <dt>Belangrijk</dt><dd><b>Salderen stopt op 1 januari 2027</b>, in één keer. Daarna krijg je voor teruggeleverde stroom nog minimaal 50% van het kale leveringstarief (tot 2030), en veel leveranciers rekenen terugleverkosten. Stroom die je zelf gebruikt levert dus veel meer op dan stroom die je teruglevert.</dd>
+        <dt>Regels</dt><dd>Aanmelden op <a href="https://www.energieleveren.nl">energieleveren.nl</a> is verplicht. Op een monument of in een beschermd stads- of dorpsgezicht zijn panelen niet zonder meer vergunningvrij; vraag het na bij de gemeente.</dd>
+        <dt>Belangrijk</dt><dd><b>Salderen stopt op 1 januari 2027</b>, in één keer. Daarna krijg je voor teruggeleverde stroom nog minimaal 50% van het kale leveringstarief (tot 2030), en veel leveranciers rekenen terugleverkosten. Stroom die je zelf gebruikt levert dus veel meer op dan stroom die je teruglevert. Kijk wel in je contract: volgens de ACM kun je daar soms nog recht op salderen aan ontlenen.</dd>
         <dt>Dus</dt><dd>Leg niet het dak zo vol mogelijk, maar stem het aantal panelen af op wat je zelf kunt gebruiken, inclusief de boiler uit stap 3. Vraag de installateur om een berekening <i>zonder</i> saldering.</dd>
       </dl></div>
     </details>
@@ -140,26 +184,85 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <summary><span class="nr">4</span><span class="ti">Verwarming: ketel laten uitdienen, dan hybride<small>Geen haast, maar wel een plan voor het moment dat de ketel stukgaat</small></span><span class="wn later">als de ketel op is</span></summary>
       <div class="in"><dl>
         <dt>Regels</dt><dd>Er is <b>nu geen verplichting</b>. De hybride-plicht per 2026 is geschrapt. Het kabinet wil wel dat je <b>vanaf 2029</b> bij vervanging van de cv-ketel een slimme hybride warmtepomp (of volledig elektrisch) neemt, voor een groot deel van de woningen; wie er precies onder valt wordt in 2027 uitgewerkt. Dat is een voornemen, nog geen wet. De norm geldt pas bij vervanging, dus een werkende ketel mag blijven.</dd>
-        <dt>Subsidie</dt><dd>ISDE 2026: € 1.025 + € 225 per kW (+ € 200 bij label A+++); een hybride van 5 kW met A+++ krijgt € 2.350. In 2027 daalt het bedrag per kW van € 225 naar € 120; dezelfde warmtepomp krijgt dan € 1.875, of € 2.075 als hij ook "slim" is. Het vermogen is het subsidiabele vermogen van de meldcodelijst, en sinds 2026 krijgen sommige split-toestellen met een ouder type koudemiddel niets meer: check de meldcode vóór je tekent. En: een warmtepomp <b>verdubbelt je isolatiesubsidie</b> als hij binnen 24 maanden na de isolatie komt.</dd>
+        <dt>Subsidie</dt><dd>ISDE 2026: € 1.025 + € 225 per kW (+ € 200 bij label A+++); een hybride van 5 kW met A+++ krijgt € 2.350. In 2027 daalt het bedrag per kW van € 225 naar € 120; dezelfde warmtepomp krijgt dan € 1.875, of € 2.075 als hij ook "slim" is. Het vermogen is het subsidiabele vermogen van de meldcodelijst, en sinds 2026 krijgen sommige split-toestellen met een ouder type koudemiddel niets meer: check de meldcode vóór je tekent. Vanaf 2028 is er alleen nog subsidie voor toestellen met een koudemiddel met een GWP onder 150. Een tweede lucht-water-warmtepomp op hetzelfde adres krijgt alleen het bedrag per kW. En: een warmtepomp <b>verdubbelt je isolatiesubsidie</b> als hij binnen 24 maanden na de isolatie komt.</dd>
         <dt>Dus</dt><dd>Ketel jonger dan ± 10 jaar: laten zitten en eerst stap 1 t/m 3 doen. Ketel 12–15 jaar of ouder: vraag nu al een offerte voor een hybride, zodat je niet in de kou hoeft te kiezen. Een hybride doet alleen de verwarming; warm water blijft van de ketel komen, en daar vult de boiler uit stap 3 precies het gat.</dd>
+        <dt>Praktisch</dt><dd>De buitenunit mag op de erfgrens met de buren niet meer dan 40 dB maken (Besluit bouwwerken leefomgeving); vraag de installateur om een geluidsberekening. Een hybride past meestal op de bestaande aansluiting. Voor volledig elektrisch verwarmen of een laadpaal erbij kan 3×25 A nodig zijn, en door het volle stroomnet is een zwaardere aansluiting niet altijd direct te krijgen: vraag hem vroeg aan bij de netbeheerder (Enexis). Woon je in het centrum van Hardenberg of in Balkbrug, vraag dan eerst naar de plannen voor een warmtenet (zie <span class="lnk" data-go="regels">Regels die eraan komen</span>).</dd>
       </dl></div>
     </details>
 
     <details class="stap">
       <summary><span class="nr">5</span><span class="ti">Thuisbatterij<small>Pas als al het andere gedaan is</small></span><span class="wn later">als laatste</span></summary>
       <div class="in"><dl>
-        <dt>Subsidie</dt><dd><b>Geen</b>, en 21% btw. Het Warmtefonds leent er maximaal € 8.500 voor. Mails of telefoontjes over "€ 1.850 thuisbatterijsubsidie" zijn oplichting.</dd>
+        <dt>Subsidie</dt><dd><b>Geen</b>, en 21% btw. Die btw kun je alleen terugvragen als je met de batterij stroom verhandelt (dynamisch contract, een energiemanagementsysteem en afmelden voor de kleineondernemersregeling); zie de <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/thuisbatterij-btw">Belastingdienst</a>. Het Warmtefonds leent er maximaal € 8.500 voor. Een batterij van 0,8 kW of meer moet je aanmelden op energieleveren.nl. Mails of telefoontjes over "€ 1.850 thuisbatterijsubsidie" zijn oplichting.</dd>
         <dt>Waarom laatst</dt><dd>Een boiler is ook een batterij, alleen voor warmte, en kost een fractie per opgeslagen kWh. Eerst verbruik verschuiven naar de zon (boiler, wasmachine, vaatwasser overdag) en het gasverbruik omlaag. Wat er dan nog aan overschot is, bepaalt of een batterij uit kan en hoe groot hij moet zijn.</dd>
       </dl></div>
     </details>
 
     <div class="box uitleg"><h3>Hoe je aanvragen op elkaar stapelt</h3><ol>
       <li><p>Offerte(s) voor isolatie opvragen, liefst twee maatregelen tegelijk (bijvoorbeeld spouw + vloer).</p></li>
-      <li><p>Met de offerte de <b>gemeentelijke subsidie</b> aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>, liefst vóór uitvoering en in elk geval vóór 31 december 2026. Kies je de installateur van de collectieve isolatieactie, dan gaat de subsidie direct van de offerte en factuur af.</p></li>
+      <li><p>Met de offerte de <b>gemeentelijke subsidie</b> aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>, liefst vóór uitvoering en uiterlijk 30 december 2026. Kies je de installateur van de collectieve isolatieactie, dan gaat de subsidie direct van de offerte en factuur af.</p></li>
       <li><p>Zo nodig de <b>Energiebespaarlening</b> aanvragen bij het Warmtefonds (de aanvraag is 3 maanden geldig).</p></li>
       <li><p>Laten uitvoeren door een bedrijf. Bewaar factuur, betaalbewijs, meldcodes en een foto per maatregel waarop het huis herkenbaar is.</p></li>
       <li><p>Daarna <b>ISDE</b> aanvragen bij RVO met DigiD, binnen 24 maanden. Een volgende maatregel binnen 24 maanden telt mee voor de verdubbeling.</p></li>
     </ol></div>
+  </section>
+
+  <!-- ===================== MIJN SITUATIE ===================== -->
+  <section data-tab="advies" role="tabpanel" hidden>
+    <div class="sheet">
+      <div class="badge-ic" aria-hidden="true">?→1</div>
+      <span class="tag"><span>Wat is mijn volgende stap?</span></span>
+      <p class="q">Schets je huis zoals het nu is. Je krijgt de stappen van het stappenplan in jouw volgorde: wat je nu het beste kunt doen, wat daarna komt en wat al klaar is. Weet je iets niet, laat het dan op "weet ik niet" staan.</p>
+      <div class="form" id="aform">
+        <h4>Het huis</h4>
+        <div class="fld"><label class="lbl" for="a_bj">Bouwjaar</label><div class="field"><input id="a_bj" inputmode="numeric" placeholder="bijvoorbeeld 1974"></div></div>
+        <div class="fld"><label class="lbl" for="a_lb">Energielabel <small>(opzoeken op ep-online.nl)</small></label><select id="a_lb"><option value="?">Weet ik niet / geen label</option><option value="A">A of beter</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option></select></div>
+        <div class="fld"><label class="lbl" for="a_wt">Soort woning</label><select id="a_wt"><option value="?">Kies…</option><option value="tussen">Tussenwoning</option><option value="hoek">Hoekwoning</option><option value="twee">Twee-onder-een-kap</option><option value="vrij">Vrijstaand</option><option value="app">Appartement</option></select></div>
+        <div class="fld"><label class="lbl" for="a_pl">Waar</label><select id="a_pl"><option value="elders">Ergens anders in de gemeente</option><option value="centrum">Centrum van Hardenberg</option><option value="balkbrug">Balkbrug</option><option value="marienberg">Mariënberg</option><option value="buiten">Buitengebied</option></select></div>
+        <label class="chk wide"><input type="checkbox" id="a_hb" checked> Koopwoning in de gemeente Hardenberg waar ik zelf woon</label>
+        <label class="chk wide"><input type="checkbox" id="a_mon"> Monument, of in een beschermd stads- of dorpsgezicht</label>
+        <label class="chk wide weet"><input type="checkbox" id="a_meer"> <span><b>Ik weet meer over mijn huis.</b> Toon extra vragen (maten, soort dak en vloer, kozijnen, gasverbruik) voor een specifieker advies met bedragen.</span></label>
+
+        <h4>Isolatie en ventilatie</h4>
+        <div class="fld"><label class="lbl" for="a_gv">Buitenmuren</label><select id="a_gv"><option value="?">Weet ik niet</option><option value="leeg">Spouwmuur, niet gevuld</option><option value="gevuld">Spouwmuur, gevuld</option><option value="massief">Geen spouw, niet geïsoleerd</option><option value="iso">Geen spouw, wel geïsoleerd (binnen of buiten)</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_sb">Spouwbreedte <small>(als je die weet)</small></label><div class="field"><input id="a_sb" inputmode="decimal"><span>cm</span></div></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_mg">Buitenmuren: oppervlak <small>(zonder ramen en deuren)</small></label><div class="field"><input id="a_mg" inputmode="decimal"><span>m²</span></div></div>
+        <div class="fld"><label class="lbl" for="a_dk">Dak <small>(of zoldervloer)</small></label><select id="a_dk"><option value="?">Weet ik niet</option><option value="niet">Niet geïsoleerd</option><option value="matig">Matig: dun of oud</option><option value="goed">Goed geïsoleerd</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_ds">Soort dak</label><select id="a_ds"><option value="?">Weet ik niet</option><option value="schuin">Schuin, zolder in gebruik</option><option value="zolder">Schuin, zolder alleen opslag</option><option value="plat">Plat dak</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_dd">Dikte van de dakisolatie nu</label><div class="field"><input id="a_dd" inputmode="decimal"><span>cm</span></div></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_md">Dak of zoldervloer: oppervlak</label><div class="field"><input id="a_md" inputmode="decimal"><span>m²</span></div></div>
+        <label class="chk wide meer" hidden><input type="checkbox" id="a_dv"> De dakpannen of dakbedekking moeten binnen een paar jaar vervangen worden</label>
+        <div class="fld"><label class="lbl" for="a_vl">Vloer beneden</label><select id="a_vl"><option value="?">Weet ik niet</option><option value="niet">Niet geïsoleerd</option><option value="goed">Geïsoleerd (vloer of bodem)</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_vs">Kruipruimte</label><select id="a_vs"><option value="?">Weet ik niet</option><option value="kruip">Er is een kruipruimte</option><option value="geen">Geen kruipruimte</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_vh">Hoogte kruipruimte <small>(onder de balken)</small></label><div class="field"><input id="a_vh" inputmode="decimal"><span>cm</span></div></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_mv">Vloer: oppervlak</label><div class="field"><input id="a_mv" inputmode="decimal"><span>m²</span></div></div>
+        <div class="fld"><label class="lbl" for="a_gl">Glas <small>(het slechtste dat er nog zit)</small></label><select id="a_gl"><option value="?">Weet ik niet</option><option value="enkel">Enkel glas</option><option value="dubbel">Dubbel glas van vóór ± 2000</option><option value="hr">HR++</option><option value="triple">Triple</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_gw">Waar zit dat glas</label><select id="a_gw"><option value="?">Overal, of weet ik niet</option><option value="woon">Vooral in de woonruimtes</option><option value="boven">Alleen in slaapkamers of op zolder</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_kz">Kozijnen</label><select id="a_kz"><option value="?">Weet ik niet</option><option value="goed">Nog goed</option><option value="slecht">Aan vervanging toe</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_mgl">Glas: oppervlak te vervangen</label><div class="field"><input id="a_mgl" inputmode="decimal"><span>m²</span></div></div>
+        <div class="fld wide"><label class="lbl" for="a_vn">Ventilatie</label><select id="a_vn"><option value="?">Weet ik niet</option><option value="nat">Roosters en ramen</option><option value="mech">Mechanische afzuiging die altijd draait</option><option value="co2">CO₂-gestuurd of balansventilatie (WTW)</option></select></div>
+
+        <h4>Installaties</h4>
+        <div class="fld"><label class="lbl" for="a_vw">Verwarming</label><select id="a_vw"><option value="ketel">Cv-ketel op gas</option><option value="hybride">Hybride warmtepomp met cv-ketel</option><option value="wp">Volledig elektrische warmtepomp</option><option value="anders">Iets anders</option></select></div>
+        <div class="fld"><label class="lbl" for="a_kl">Leeftijd cv-ketel</label><div class="field"><input id="a_kl" inputmode="numeric"><span>jaar</span></div></div>
+        <div class="fld"><label class="lbl" for="a_pv">Zonnepanelen</label><div class="field"><input id="a_pv" inputmode="numeric" placeholder="0"><span>stuks</span></div></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_gas">Gasverbruik per jaar</label><div class="field"><input id="a_gas" inputmode="numeric"><span>m³</span></div></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_af">Verwarming in huis</label><select id="a_af"><option value="?">Weet ik niet</option><option value="rad">Gewone radiatoren</option><option value="lt">Vloerverwarming of LT-radiatoren</option></select></div>
+        <div class="fld meer" hidden><label class="lbl" for="a_fa">Stroomaansluiting</label><select id="a_fa"><option value="?">Weet ik niet</option><option value="1">1 fase</option><option value="3">3 fasen (3×25 A of meer)</option></select></div>
+        <label class="chk wide"><input type="checkbox" id="a_bo"> Er is al een boiler of andere sturing die het zonne-overschot opmaakt</label>
+        <label class="chk wide"><input type="checkbox" id="a_ba"> Er staat al een thuisbatterij</label>
+
+        <h4>Geld</h4>
+        <label class="chk wide"><input type="checkbox" id="a_ink" checked> Gezamenlijk verzamelinkomen onder € 60.000</label>
+      </div>
+    </div>
+
+    <div class="kpis" id="a_kpis"></div>
+    <div id="a_actie"></div>
+    <div id="a_top"></div>
+    <div id="a_uit"></div>
+    <div id="a_meld"></div>
+    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer staat in de link, dus je kunt hem doorsturen of bewaren. <button type="button" class="lnk" id="a_wis" style="background:none;border:0;padding:0;font:inherit">Invoer wissen</button></p>
   </section>
 
   <!-- ===================== SUBSIDIES ===================== -->
@@ -170,7 +273,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       <p class="q">Voor een koopwoning in Hardenberg zijn er op dit moment twee regelingen die voor de meeste huizen het verschil maken: de <b>gemeentelijke isolatiesubsidie</b> en de landelijke <b>ISDE</b>. Ze mogen samen. De kleinere en vervallen regelingen staan in het overzicht.</p>
     </div>
 
-    <div class="box"><h3>Overzicht</h3><div class="scroll"><table class="vt">
+    <div class="box"><h3>Overzicht</h3><div class="scroll"><table class="vt stapel">
       <thead><tr><th>Regeling</th><th>Voor wat</th><th>Bedrag</th><th>Status</th></tr></thead>
       <tbody>
         <tr><th>Isolatiesubsidie gemeente Hardenberg</th><td>Spouw, gevel, vloer, bodem, dak, zolder, HR++/triple glas</td><td>100% van de kosten, max. € 1.800 per woning</td><td><span class="pill eind">tot 31-12-2026</span></td></tr>
@@ -189,18 +292,18 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
       </tbody></table></div></div>
 
     <div class="box"><h3>Isolatiesubsidie gemeente Hardenberg</h3><div class="in">
-      <p><b>Voor wie:</b> eigenaar-bewoner van een grondgebonden woning (geen appartement) in de gemeente Hardenberg, met <b>energielabel D, E, F of G</b>. Heeft de woning een beter of geen label, dan kan het ook als hij <b>vóór 1992</b> gebouwd is en er nog minstens twee bouwdelen te isoleren zijn. Er geldt geen inkomensgrens.</p>
-      <p><b>Hoeveel:</b> 100% van de werkelijke kosten tot € 1.800 per woning, eenmalig. Mag naast de ISDE.</p>
+      <p><b>Voor wie:</b> eigenaar-bewoner van een grondgebonden woning (geen appartement) in de gemeente Hardenberg, met <b>energielabel D, E, F of G</b>. Heeft de woning een beter of geen label, dan kan het ook als hij <b>vóór 1992</b> gebouwd is en er nog minstens twee bouwdelen te isoleren zijn. Er geldt geen inkomensgrens; de vragenlijst op het aanvraagportaal noemt inkomen en WOZ-waarde, maar die staan niet in de Hardenbergse regeling.</p>
+      <p><b>Hoeveel:</b> 100% van de werkelijke kosten tot € 1.800 per woning, eenmalig. Mag naast de ISDE. Een isolerende deur of een paneel in het kozijn telt mee, maar alleen samen met glas.</p>
       <p><b>Hoe:</b> online aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>. Er zijn drie routes: de installateur van de collectieve actie (de subsidie gaat dan direct van de factuur af), een eigen bedrijf, of zelf doen met bonnen van het materiaal en foto's voor, tijdens en na (voor ISDE mag zelf doen <i>niet</i>). Vooraf aanvragen met een offerte is het veiligst: dan is het geld gereserveerd en heb je 12 maanden om het uit te voeren. Werk van na 1 januari 2023 kun je ook achteraf indienen met factuur, zolang er budget is. Aanbouwen, dakkapellen, garages en schuren tellen niet mee.</p>
-      <p><b>Einde:</b> de regeling vervalt op 31 december 2026, of eerder als het plafond van € 5.080.000 bereikt is. Het aanvraagportaal vermeldt "aanvragen mogelijk t/m 30-06-2027", maar een verlenging is niet gepubliceerd. Hoeveel budget er nog is staat niet op de site van de gemeente of het aanvraagportaal (12 november 2026); bel 085 023 22 22.</p>
+      <p><b>Einde:</b> de regeling vervalt op 31 december 2026, of eerder als het plafond van € 5.080.000 bereikt is. Op overheid.nl staat ze als geldig tot en met 30 december; dien dus uiterlijk die dag in. Het aanvraagportaal vermeldt "aanvragen mogelijk t/m 30-06-2027", maar een verlenging is niet gepubliceerd: de twee wijzigingen die op het portaal staan (december 2024 en februari 2025) zitten al in de geldende tekst. Hoeveel budget er nog is staat niet op de site van de gemeente of het aanvraagportaal (28 november 2026); bel 085 023 22 22.</p>
       <p><b>Appartement?</b> Daarvoor is er een aparte regeling voor VvE's en eigenaren van een koopappartement van vóór 1992, met hetzelfde bedrag, tot 31 december 2027.</p>
       <p class="bron">Bron: <a href="https://lokaleregelgeving.overheid.nl/CVDR714145">Subsidieregeling isolatiemaatregelen particulieren Hardenberg</a> · <a href="https://www.hardenberg.nl/energieloket/subsidies-en-regelingen">hardenberg.nl: subsidies en regelingen</a> · <a href="https://energieloketten.nl/hardenberg">Energieloket Hardenberg</a> · <a href="https://zoek.officielebekendmakingen.nl/gmb-2026-174475.html">regeling VvE's</a> · <a href="https://www.hardenberg.nl/kleurtgroen/groene-subsidie">groene subsidie</a></p>
     </div></div>
 
-    <div class="box"><h3>ISDE isolatie: bedragen per m² (uitvoering 2025 of later)</h3><div class="scroll"><table class="vt">
+    <div class="box"><h3>ISDE isolatie: bedragen per m² (uitvoering 2025 of later)</h3><div class="scroll"><table class="vt stapel" id="t_isde">
       <thead><tr><th>Maatregel</th><th>1 maatregel</th><th>2 of meer</th><th>Min. – max. m²</th><th>Eis</th></tr></thead>
       <tbody>
-        <tr><th>Spouwmuur</th><td class="r">€ 5,25</td><td class="r">€ 10,50</td><td class="r">10 – 170</td><td>Rd ≥ 1,1</td></tr>
+        <tr><th>Spouwmuur</th><td class="r">€ 5,25</td><td class="r">€ 10,50</td><td class="r">10 – 170</td><td>Rd ≥ 1,1 · uitvoering in 2027: € 6 (€ 12)</td></tr>
         <tr><th>Gevel (binnen/buiten)</th><td class="r">€ 20,25</td><td class="r">€ 40,50</td><td class="r">10 – 170</td><td>Rd ≥ 3,5</td></tr>
         <tr><th>Dak</th><td class="r">€ 16,25</td><td class="r">€ 32,50</td><td class="r">20 – 200</td><td>Rd ≥ 3,5</td></tr>
         <tr><th>Zolder-/vlieringvloer</th><td class="r">€ 4,00</td><td class="r">€ 8,00</td><td class="r">20 – 130</td><td>Rd ≥ 3,5, zolder onverwarmd</td></tr>
@@ -210,10 +313,10 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
         <tr><th>Triple glas in nieuw kozijn</th><td class="r">€ 111,00</td><td class="r">€ 222,00</td><td class="r">3 – 45</td><td>U ≤ 0,7 · 2027: € 55 (€ 110)</td></tr>
       </tbody></table></div>
       <div class="in">
-        <p>"2 of meer" geldt ook als je één isolatiemaatregel combineert met een warmtepomp, zonneboiler of warmtenetaansluiting binnen 24 maanden. Ventilatie telt daarvoor niet mee. Biobased isolatiemateriaal geeft een kleine bonus per m². De woning moet van vóór 2019 zijn.</p>
-        <p>Glas telt als één soort maatregel: HR++ en triple samen tellen niet als twee maatregelen, glas plus spouwmuur wel. Dak en zolder gelden hier samen als één maatregel, net als vloer en bodem. Voor spouwmuurisolatie met UF-schuim is er sinds 1 april 2026 geen subsidie meer.</p>
-        <p class="hint">De 2027-bedragen zijn nog voorgenomen; de dubbele glasbedragen voor 2027 (tussen haakjes) zijn afgeleid, niet door RVO genoemd. Controleer je eigen situatie in de <a href="https://www.rvo.nl/onderwerpen/isde/woningeigenaren/rekentool">ISDE-rekentool</a>.</p>
-        <p class="bron">Bron: <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/isolatiemaatregelen">RVO isolatiemaatregelen</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/ventilatie">RVO ventilatie</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/warmtepomp">RVO warmtepomp</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/zonneboiler">RVO zonneboiler</a></p>
+        <p>"2 of meer" geldt ook als je één isolatiemaatregel combineert met een warmtepomp, zonneboiler of warmtenetaansluiting binnen 24 maanden. Ventilatie telt daarvoor niet mee. Biobased isolatiemateriaal geeft een bonus van € 1 tot € 6 per m², die niet meeverdubbelt. De woning moet van vóór 2019 zijn.</p>
+        <p>Glas telt als één soort maatregel: HR++ en triple samen tellen niet als twee maatregelen, glas plus spouwmuur wel. Dak en zolder gelden hier samen als één maatregel, net als vloer en bodem, en ze delen één maximum: dak en zolder samen 200 m², vloer en bodem samen 130 m². Isolerende deuren en panelen in het kozijn krijgen ook subsidie, maar alleen samen met HR++ of triple glas; hun oppervlak telt mee in de 45 m². Voor spouwmuurisolatie met UF-schuim is er sinds 1 april 2026 geen subsidie meer.</p>
+        <p class="hint">De 2027-bedragen zijn vastgesteld (Staatscourant 27 november 2026) en gelden vanaf 1 januari 2027. De dubbele bedragen voor 2027 (tussen haakjes) zijn zelf uitgerekend; de regeling zegt alleen dat de bedragen verdubbelen. Bij triple glas en warmtepompen telt de koopdatum (een offerte die uiterlijk 31 december 2026 getekend is geeft het oude bedrag), bij de spouwmuur de datum van uitvoering. Het hogere spouwmuurbedrag is bedoeld voor de kosten van nestkastjes. Controleer je eigen situatie in de <a href="https://www.rvo.nl/onderwerpen/isde/woningeigenaren/rekentool">ISDE-rekentool</a>.</p>
+        <p class="bron">Bron: <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/isolatiemaatregelen">RVO isolatiemaatregelen</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/ventilatie">RVO ventilatie</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/warmtepomp">RVO warmtepomp</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/zonneboiler">RVO zonneboiler</a> · <a href="https://zoek.officielebekendmakingen.nl/stcrt-2026-40906.html">ISDE 2027 in de Staatscourant</a> · <a href="https://wetten.overheid.nl/BWBR0035474/2026-10-01">ISDE-regeling, artikel 4.5.2 tot 4.5.4</a></p>
       </div></div>
   </section>
 
@@ -227,19 +330,19 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
 
     <div class="box"><h3>Energiebespaarlening (Nationaal Warmtefonds)</h3><div class="scroll"><table class="vt"><tbody>
       <tr><th>Bedrag</th><td>€ 1.000 tot € 29.000 (thuisbatterij: maximaal € 8.500)</td></tr>
-      <tr><th>Rente</th><td><b>0%</b> bij een gezamenlijk verzamelinkomen onder € 60.000. Daarboven een vaste rente; voorbeelden van het fonds per 12 oktober 2026: 4,60% effectief (€ 15.000, 10 jaar) en 5,02% (€ 29.000, 20 jaar).</td></tr>
-      <tr><th>Looptijd</th><td>7, 10 of 15 jaar; 20 jaar alleen boven € 15.000. Boetevrij extra aflossen.</td></tr>
+      <tr><th>Rente</th><td><b>0%</b> bij een gezamenlijk verzamelinkomen onder € 60.000. Daarboven een vaste rente; per 27 november 2026 is dat 4,32% effectief bij 7 of 10 jaar, 4,68% bij 15 jaar en 4,77% bij 20 jaar. Het fonds stelt zelf vast of je voor 0% in aanmerking komt; je vraagt die niet apart aan.</td></tr>
+      <tr><th>Looptijd</th><td>7, 10 of 15 jaar; 20 jaar alleen boven € 15.000. Is een warmtepomp, thuisbatterij of warmtebatterij meer dan een derde van de lening, dan maximaal 15 jaar. Boetevrij extra aflossen.</td></tr>
       <tr><th>Voor wie</th><td>Eigenaar én bewoner van een bestaande woning. Ook 75-plussers kunnen een aanvraag doen. Wie te weinig leenruimte heeft kan in aanmerking komen voor de Combinatielening: altijd 0%, maximaal € 10.000, de eerste 5 jaar geen aflossing.</td></tr>
       <tr><th>Waarvoor</th><td>Isolatie, glas, ventilatie, zonnepanelen, zonneboiler, (hybride) warmtepomp, warmtepompboiler, thuisbatterij, warmtebatterij en nog een aantal kleinere posten. Zonnepanelen tot € 750 per paneel inclusief installatie. Een thuisbatterij alleen als je zonnepanelen hebt of tegelijk laat leggen. Een "elektrische boiler" staat niet als zodanig op de lijst, maar een <b>warmtebatterij</b> wel (warmteopslag van eigen opgewekte stroom, onder meer water in een buffervat; maximaal € 8.500, alleen met zonnepanelen of warmtepomp). Vraag het Warmtefonds vooraf of jouw boiler daaronder valt.</td></tr>
-      <tr><th>Hoe</th><td>Aanvragen op <a href="https://warmtefonds.nl/aanvraag">warmtefonds.nl/aanvraag</a>. Je aanvraag en de offerte van het fonds zijn 3 maanden geldig, en je kunt niet meer lenen dan het bedrag op de offertes van je installateurs. Het geld staat in een bouwdepot (9 maanden, te verlengen tot 24) waaruit het fonds de facturen betaalt. Subsidie die je later krijgt kun je gebruiken om boetevrij af te lossen (minimaal € 250 per keer).</td></tr>
+      <tr><th>Hoe</th><td>Aanvragen op <a href="https://warmtefonds.nl/aanvraag">warmtefonds.nl/aanvraag</a>. Je aanvraag en de offerte van het fonds zijn 3 maanden geldig; de offertes van je installateurs stuur je mee. Het geld staat in een bouwdepot (9 maanden, te verlengen tot 24) waaruit het fonds de facturen betaalt. De maandelijkse aflossing begint zodra het bouwdepot er is. Subsidie die je later krijgt kun je gebruiken om boetevrij af te lossen (minimaal € 250 per keer).</td></tr>
     </tbody></table></div>
     <div class="in"><p class="bron">Bron: <a href="https://www.warmtefonds.nl/particulieren">warmtefonds.nl/particulieren</a> · <a href="https://www.warmtefonds.nl/particulieren/voorwaarden-energiebespaarlening">voorwaarden</a> · <a href="https://www.warmtefonds.nl/particulieren/energiebesparende-maatregelen/warmtebatterij">warmtebatterij</a> · <a href="https://www.warmtefonds.nl/actuele-rentetarieven">actuele rentetarieven</a></p></div></div>
 
     <div class="box uitleg"><h3>Andere manieren om het te betalen</h3><ul>
       <li><p><b>Verzilverlening gemeente Hardenberg (58+):</b> voor eigenaar-bewoners van 58 jaar of ouder met overwaarde. € 2.500 tot € 40.000 via SVn, zonder maandlasten: rente wordt bijgeschreven en je lost af bij verkoop of overlijden. Bedoeld voor levensloopbestendig maken (minimaal € 2.500 daaraan); isolatie, HR++ glas, warmtepomp en zonnepanelen mogen erbij. Zie <a href="https://www.hardenberg.nl/bouwen-en-verbouwen/verzilverlening">hardenberg.nl/verzilverlening</a>.</p></li>
       <li><p><b>Gemeente Hardenberg, overig:</b> geen algemene duurzaamheidslening voor particulieren. De stimuleringsleningen zijn voor kleine VvE's (2 tot 7 appartementen) en maatschappelijk vastgoed.</p></li>
-      <li><p><b>Provincie Overijssel:</b> geen eigen regeling voor particuliere woningeigenaren gevonden. Het Energiefonds Overijssel is er voor bedrijven en organisaties.</p></li>
-      <li><p><b>Hypotheek verhogen / bouwdepot:</b> kan. Voor energiebesparende maatregelen mag je tot 106% van de woningwaarde lenen, en een deel van de lening telt niet mee bij de vraag hoeveel je op je inkomen mag lenen: € 20.000 bij label E, F of G, € 15.000 bij C of D, € 10.000 bij A of B (regels 2026). Zonnepanelen en warmtepompen tellen mee, een thuisbatterij niet. Vraag je eigen bank; de rente is hoger dan 0% maar de looptijd langer.</p></li>
+      <li><p><b>Provincie Overijssel:</b> geen eigen subsidie of lening voor het verduurzamen van een gewone koopwoning. Het <a href="https://regelen.overijssel.nl/Producten_en_diensten/Subsidies/Milieu_en_energie/Energiebesparende_maatregelen_voor_particulieren_en_VvE_s">provinciale loket</a> verwijst naar de ISDE en het Warmtefonds, en het Energiefonds Overijssel is er voor ondernemingen. De enige uitzondering is een <a href="https://regelen.overijssel.nl/Producten_en_diensten/Subsidies/Natuur_en_landschap/meervleermuis">kleine regeling</a> voor woningen waarvan de provincie weet dat er een kolonie meervleermuizen zit (alleen adressen op een provinciale lijst; aanvragen vanaf 3 mei 2027).</p></li>
+      <li><p><b>Hypotheek verhogen / bouwdepot:</b> kan. Voor energiebesparende maatregelen mag je tot 106% van de woningwaarde lenen, en een deel van de lening telt niet mee bij de vraag hoeveel je op je inkomen mag lenen: € 20.000 bij label E, F of G, € 15.000 bij C of D, € 10.000 bij A of B en ook € 10.000 zonder geldig label (regels 2026). Zonnepanelen en warmtepompen tellen mee, een thuisbatterij niet. Vraag je eigen bank; de rente is hoger dan 0% maar de looptijd langer.</p></li>
       <li><p><b>Spaargeld:</b> voor kleine posten (boiler + sturing, ± € 1.000 – € 1.500 met installatie) is lenen meestal de moeite niet waard.</p></li>
     </ul></div>
 
@@ -273,7 +376,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
         <label class="chk"><input type="checkbox" id="slim"> Warmtepomp is "slim" (EEBus, S2 of Matter)</label>
 
         <h4>Situatie</h4>
-        <div class="fld"><label class="lbl" for="jaar">Gekocht / offerte getekend in</label><select id="jaar"><option value="2026">2026</option><option value="2027">2027 (voorgenomen bedragen)</option></select></div>
+        <div class="fld"><label class="lbl" for="jaar">Gekocht / offerte getekend in</label><select id="jaar"><option value="2026">2026</option><option value="2027">2027</option></select></div>
         <div></div>
         <label class="chk wide"><input type="checkbox" id="hb" checked> Grondgebonden koopwoning in de gemeente Hardenberg, zelf bewoond, met label D–G (of gebouwd vóór 1992 met nog minstens twee te isoleren bouwdelen)</label>
         <label class="chk wide"><input type="checkbox" id="ink" checked> Gezamenlijk verzamelinkomen onder € 60.000</label>
@@ -327,43 +430,53 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div class="sheet">
       <div class="badge-ic" aria-hidden="true">§</div>
       <span class="tag"><span>Wat verandert er</span></span>
-      <p class="q">Vier dingen sturen de planning: het einde van salderen, de lagere ISDE in 2027, de hybride-norm van 2029 en het warmteprogramma dat de gemeente nog moet maken.</p>
+      <p class="q">Vier dingen sturen de planning: het einde van salderen, de nieuwe ISDE-bedragen van 2027, de hybride-norm van 2029 en het warmteprogramma dat de gemeente nog moet maken. Daarnaast wordt gas stap voor stap duurder.</p>
     </div>
 
-    <div class="box"><h3>Tijdlijn</h3><div class="scroll"><table class="vt">
+    <div class="box"><h3>Tijdlijn</h3><div class="scroll"><table class="vt stapel" id="t_tijd">
       <thead><tr><th>Wanneer</th><th>Wat</th><th>Zeker?</th></tr></thead>
       <tbody>
-        <tr><th>31-12-2026</th><td>Isolatiesubsidie gemeente Hardenberg vervalt (of eerder bij leeg budget).</td><td>Staat in de regeling</td></tr>
+        <tr><th>31-12-2026</th><td>Isolatiesubsidie gemeente Hardenberg vervalt (of eerder bij leeg budget). Laatste dag om aan te vragen: 30 december.</td><td>Staat in de regeling</td></tr>
         <tr><th>1-1-2027</th><td><b>Salderen stopt</b> in één keer. Tot 2030 minimaal 50% van het kale leveringstarief als terugleververgoeding; terugleverkosten blijven mogelijk.</td><td>Wet, aangenomen</td></tr>
-        <tr><th>1-1-2027</th><td>ISDE: lucht-water-warmtepomp € 225 → € 120 per kW; A+++ bonus € 200 → € 250; nieuwe bonus € 200 voor slimme warmtepomp; HR++ glas € 25 → € 30; triple in nieuw kozijn € 111 → € 55; elektrisch koken vervalt. Loket open vanaf 5 januari 2027.</td><td>Voorgenomen</td></tr>
-        <tr><th>31-12-2027</th><td>Gemeenten moeten een warmteprogramma hebben vastgesteld: welke wijken in de komende tien jaar van het gas gaan en hoe. (De termijn was eerst eind 2026 en is een jaar opgeschoven.)</td><td>Termijn volgens VNG</td></tr>
+        <tr><th>1-1-2027</th><td>ISDE: lucht-water-warmtepomp € 225 → € 120 per kW; A+++ bonus € 200 → € 250; nieuwe bonus € 200 voor slimme warmtepomp; HR++ glas € 25 → € 30; triple in nieuw kozijn € 111 → € 55; spouwmuur € 5,25 → € 6 (bij uitvoering vanaf 1 januari 2027); elektrisch koken vervalt. Loket open vanaf 5 januari 2027.</td><td>Vastgesteld (Staatscourant 27-11-2026)</td></tr>
+        <tr><th>1-1-2027</th><td>Energiebelasting op gas omhoog: € 0,7268 → € 0,7457 per m³, inclusief btw.</td><td>Belastingplan 2027, cijfers volgens de Consumentenbond</td></tr>
+        <tr><th>mei 2027</th><td>De huidige werkwijze voor natuurvriendelijk isoleren loopt af. Daarna hoort elke gemeente een gebiedsvergunning te hebben op basis van een soortenmanagementplan; Hardenberg staat nog niet op die lijst.</td><td>Volgens de provincie Overijssel</td></tr>
+        <tr><th>31-12-2027</th><td>Gemeenten moeten een warmteprogramma hebben vastgesteld: welke wijken in de komende tien jaar van het gas gaan en hoe. (De termijn was eerst eind 2026 en is een jaar opgeschoven.)</td><td>Termijn volgens IPLO en VNG; de wet (Wgiw) gaat naar verwachting op 1 januari 2027 in</td></tr>
+        <tr><th>2028</th><td>ISDE alleen nog voor warmtepompen met een koudemiddel met een GWP onder 150. In hetzelfde jaar start de Europese CO₂-heffing op aardgas en brandstof (ETS2), waardoor gas duurder wordt.</td><td>ISDE: vastgesteld. ETS2: Europese regels, start in 2028 volgens het PBL</td></tr>
         <tr><th>2029</th><td>Bij vervanging van de cv-ketel wordt een <b>slimme hybride warmtepomp</b> (of volledig elektrisch) de norm voor een groot deel van de woningen. Niet voor woningen die (binnenkort) op een warmtenet komen; appartementen en monumenten voorlopig uitgezonderd. De precieze afbakening volgt in 2027.</td><td>Voornemen (Kamerbrief 7-10-2026), nog geen wet; 2029 is de vroegst haalbare datum</td></tr>
+        <tr><th>2029</th><td>Tijdsafhankelijke nettarieven voor huishoudens: stroom afnemen op piekuren wordt duurder. Sturing op de zon en op daluren wordt daardoor meer waard.</td><td>Ontwerpbesluit ACM (oktober 2026), nog niet definitief</td></tr>
         <tr><th>1-1-2030</th><td>De ondergrens voor de terugleververgoeding vervalt; daarna "een redelijke vergoeding".</td><td>Wet</td></tr>
       </tbody></table></div></div>
 
     <div class="box uitleg"><h3>Wat betekent dat voor de keuzes</h3><ul>
       <li><p><b>Hybride-norm 2029:</b> je hoeft nu niets. De eerdere plicht per 2026 is in 2024 geschrapt. Het nieuwe plan geldt pas op het moment dat de ketel vervangen wordt, en een werkende ketel mag blijven. Wie in 2027 of 2028 nog een gewone ketel plaatst, zit daar wel 15 jaar aan vast terwijl gas duurder wordt.</p></li>
       <li><p><b>Warmtepomp nu of later:</b> de subsidie wordt in 2027 lager, maar slimme toestellen krijgen een bonus. Voor een slimme A+++ hybride van 5 kW scheelt het per saldo ongeveer € 275 (2026: € 2.350, 2027: € 2.075). Dat is geen reden om een goede ketel er nu uit te halen.</p></li>
-      <li><p><b>Warmteprogramma Hardenberg:</b> er is nog geen warmteprogramma vastgesteld, en er zijn geen wijken aangewezen die van het gas gaan. Het Programma Energie van de gemeente (maart 2025) wil vanaf 2026 meer wijkgericht werken en noemt micro-warmtenetten en groen gas als mogelijkheid, zonder plaatsen te noemen. Vraag het toch na vóór je een warmtepomp koopt: in een wijk met een warmtenet is die investering zonde.</p></li>
-      <li><p><b>Salderen:</b> vanaf 2027 bepaalt je eigen verbruik overdag wat panelen opleveren. Dat is de reden voor de boiler vóór de batterij.</p></li>
+      <li><p><b>Warmteprogramma Hardenberg:</b> er is nog geen warmteprogramma vastgesteld, en er zijn geen wijken aangewezen die van het gas gaan. De <a href="https://www.hardenberg.nl/energieloket/transitievisie-warmte">Transitievisie Warmte</a> (2021) kiest voor een aanpak per woningtype in plaats van per wijk: woningen van vóór 1992 isoleren en een hybride warmtepomp, woningen vanaf 1992 op termijn volledig elektrisch. Een warmtenet is alleen in beeld voor het centrum van Hardenberg en de kern Balkbrug, en ook daar is nog niets aangewezen. Het Programma Energie (maart 2025) wil vanaf 2026 meer wijkgericht werken en noemt micro-warmtenetten en groen gas als mogelijkheid; in Mariënberg start begin 2027 een wijkgerichte aanpak om energie te besparen. Woon je in het centrum van Hardenberg of in Balkbrug, vraag dan de stand van zaken na vóór je een warmtepomp koopt: in een wijk met een warmtenet is die investering zonde.</p></li>
+      <li><p><b>Salderen:</b> vanaf 2027 bepaalt je eigen verbruik overdag wat panelen opleveren. Dat is de reden voor de boiler vóór de batterij. Kijk wel in je contract: volgens de ACM kun je daar soms nog recht op salderen aan ontlenen.</p></li>
+      <li><p><b>Natuurvriendelijk isoleren:</b> spouwmuur en dak isoleren kan niet het hele jaar en niet met elk bedrijf, vanwege beschermde vleermuizen en vogels. De perioden en wat je moet regelen staan bij stap 1 van het <span class="lnk" data-go="stappen">Stappenplan</span>.</p></li>
+      <li><p><b>Stroomnet:</b> sinds 1 juli 2026 kunnen ook huishoudens in drukke gebieden op een wachtlijst komen voor een nieuwe of zwaardere aansluiting. Een hybride warmtepomp past meestal op de bestaande aansluiting. Voor volledig elektrisch verwarmen of een laadpaal erbij kan 3×25 A nodig zijn; controleer je aansluiting en vraag een verzwaring vroeg aan.</p></li>
+      <li><p><b>Gasprijs:</b> de energiebelasting op gas gaat in 2027 omhoog en in 2028 komt daar de Europese CO₂-heffing bij. Elke m³ die je niet meer verstookt wordt dus meer waard; dat pleit voor isoleren nu en niet voor wachten.</p></li>
     </ul></div>
 
     <div class="box"><h3>Bronnen</h3><div class="in">
       <p><a href="https://zoek.officielebekendmakingen.nl/kst-1275995.pdf">Kamerbrief 7 oktober 2026: voorgenomen normering slimme, hybride warmtepompen</a> · <a href="https://www.nplw.nl/nieuws/kabinet-hybride-warmtepomp-vanaf-2029-de-norm">NPLW: hybride warmtepomp vanaf 2029 de norm</a></p>
       <p><a href="https://www.rvo.nl/subsidies-financiering/isde/isde-wat-wijzigt-er-2027">RVO: ISDE, wat wijzigt er vanaf 2027</a> · <a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren">RVO: ISDE woningeigenaren</a></p>
       <p><a href="https://www.rijksoverheid.nl/onderwerpen/energie-thuis/salderingsregeling">Rijksoverheid: salderingsregeling</a> · <a href="https://consument.acm.nl/elektriciteit-en-gas/duurzame-energie/wat-is-salderen">ACM: salderen en terugleververgoeding</a> · <a href="https://www.consumentenbond.nl/energie-vergelijken/blijft-de-salderingsregeling-toch-bestaan">Consumentenbond: salderingsregeling na 2027</a> · <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/btw-terugvragen-voor-zonnepanelen-ik-ben-particulier">Belastingdienst: btw en zonnepanelen</a> · <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/thuisbatterij-btw">Belastingdienst: thuisbatterij en btw</a></p>
-      <p><a href="https://hardenberg.nl/plannen-projecten/duurzaam-hardenberg">Gemeente Hardenberg: Duurzaam Hardenberg</a> · <a href="https://lokaleregelgeving.overheid.nl/CVDR714145">Isolatieregeling Hardenberg</a> · <a href="https://lokaleregelgeving.overheid.nl/CVDR723145">Regio Deal-regeling (vervallen)</a> · <a href="https://www.hardenberg.nl/plannen-projecten/duurzaam-hardenberg/programma-energie">Programma Energie Hardenberg</a> · <a href="https://vng.nl/nieuws/gemeenten-krijgen-meer-tijd-voor-warmteprogrammas">VNG: meer tijd voor warmteprogramma's</a></p>
+      <p><a href="https://hardenberg.nl/plannen-projecten/duurzaam-hardenberg">Gemeente Hardenberg: Duurzaam Hardenberg</a> · <a href="https://lokaleregelgeving.overheid.nl/CVDR714145">Isolatieregeling Hardenberg</a> · <a href="https://lokaleregelgeving.overheid.nl/CVDR723145">Regio Deal-regeling (vervallen)</a> · <a href="https://www.hardenberg.nl/plannen-projecten/duurzaam-hardenberg/programma-energie">Programma Energie Hardenberg</a> · <a href="https://vng.nl/nieuws/gemeenten-krijgen-meer-tijd-voor-warmteprogrammas">VNG: meer tijd voor warmteprogramma's</a> · <a href="https://iplo.nl/regelgeving/instrumenten/programma/verplichte-programma-s/warmteprogramma/">IPLO: warmteprogramma</a> · <a href="https://www.hardenberg.nl/fileadmin/Bestanden/Ruimtelijk_Domein/Bouwen_en_verbouwen/Transitievisie_warmte_samenvatting_UA.pdf">Transitievisie Warmte, samenvatting</a> · <a href="https://www.hardenberg.nl/energieloket/wijkaanpak-duurzaam-marienberg">wijkaanpak Mariënberg</a> · <a href="https://www.hardenberg.nl/plannen-projecten/duurzaam-hardenberg/stroomnet">gemeente: stroomnet</a></p>
+      <p><a href="https://www.overijssel.nl/onderwerpen/natuur-en-landschap/natuurvriendelijk-isoleren/">Provincie Overijssel: natuurvriendelijk isoleren</a> · <a href="https://www.natuurvriendelijkisoleren.nl/over-nvi/natuurkalender/">natuurkalender</a> · <a href="https://www.natuurvriendelijkisoleren.nl/gemeente/gemeenten-met-een-pre-smp/">gemeenten met een (pre-)SMP</a></p>
+      <p><a href="https://zoek.officielebekendmakingen.nl/stcrt-2026-40906.html">Staatscourant 2026, 40906: ISDE 2027</a> · <a href="https://www.consumentenbond.nl/energie-vergelijken/gasprijs">Consumentenbond: gasprijs en energiebelasting</a> · <a href="https://www.pbl.nl/actueel/nieuws/kosten-europese-co2-beprijzing-gaan-sterk-varieren-tussen-huishoudens">PBL: ETS2</a> · <a href="https://www.acm.nl/nl/publicaties/acm-publiceert-voorstel-voor-tijdsafhankelijke-nettarieven-voor-huishoudens-die-ruimte-op-het-elektriciteitsnet-moeten-vergroten">ACM: tijdsafhankelijke nettarieven</a> · <a href="https://iplo.nl/regelgeving/regels-voor-activiteiten/technische-bouwactiviteit/verbouw/geluid-bouwwerkinstallaties/">IPLO: geluid warmtepomp</a> · <a href="https://www.netbeheernederland.nl/zonnepanelen-laadpalen-en-andere-aangesloten-objecten/zonnepanelen">Netbeheer Nederland: zonnepanelen aanmelden</a> · <a href="https://wetten.overheid.nl/BWBR0032503/2026-01-01">Tijdelijke regeling hypothecair krediet</a></p>
     </div></div>
   </section>
 
-  <footer>Geen officieel advies · bedragen gecontroleerd op 12 november 2026 · regelingen kunnen wijzigen of op raken, check altijd RVO en het Energieloket (085 023 22 22) · alles rekent in je browser; alleen wat je zelf bewaart wordt (versleuteld) verstuurd</footer>
+  <button type="button" class="knop" id="omhoog" hidden>▲ tabs</button>
+  <footer>Geen officieel advies · bedragen gecontroleerd op 28 november 2026 · regelingen kunnen wijzigen of op raken, check altijd RVO en het Energieloket (085 023 22 22) · alles rekent in je browser; alleen wat je zelf bewaart wordt (versleuteld) verstuurd</footer>
 </div>
 
 <script>
 // ---------- regels als data ----------
 const ISDE = {
   // €/m² bij één maatregel; verdubbelt bij 2+ maatregelen of combinatie met warmtepomp/zonneboiler
-  spouw:{t:"Spouwmuur",e:5.25,min:10,max:170,g:"spouw"},
+  spouw:{t:"Spouwmuur",e:{2026:5.25,2027:6},min:10,max:170,g:"spouw"}, // € 6 bij uitvoering vanaf 1-1-2027: de datum van uitvoering telt, niet de offerte
   gevel:{t:"Gevel",e:20.25,min:10,max:170,g:"gevel"},
   dak:{t:"Dak",e:16.25,min:20,max:200,g:"dak"},
   zolder:{t:"Zolder-/vlieringvloer",e:4,min:20,max:130,g:"dak"},
@@ -373,8 +486,10 @@ const ISDE = {
   triple:{t:"Triple glas in nieuw kozijn",e:{2026:111,2027:55},min:3,max:45,g:"glas"},
   hr:{t:"HR++ glas",e:{2026:25,2027:30},min:3,max:45,g:"glas"},
 };
+// dak+zolder, vloer+bodem en al het glas delen één maximum (art. 4.5.4); het duurste onderdeel staat in ISDE steeds eerst
+const GROEP = {dak:[200,"voor dak en zolder samen"], vloer:[130,"voor vloer en bodem samen"], glas:[45,"glas in totaal"]};
 const WP = {2026:{start:1025,kw:225,appp:200,slim:0}, 2027:{start:1025,kw:120,appp:250,slim:200}};
-const VENT = 400, ZB = [300,1750], GEMEENTE_MAX = 1800, GEMEENTE_EIND = new Date(2026,11,31,23,59,59);
+const VENT = 400, ZB = [300,1750], GEMEENTE_MAX = 1800, GEMEENTE_EIND = new Date(2026,11,30,23,59,59); // de regeling vervalt óp 31 december: 30 december is de laatste dag
 
 function bereken(v){
   const jaar = v.jaar === 2027 ? 2027 : 2026;
@@ -383,20 +498,22 @@ function bereken(v){
   // het minimum geldt per groep (dak+zolder, vloer+bodem, al het glas samen)
   const telt = k => m2[k] > 0 && groep[ISDE[k].g] >= ISDE[k].min;
   const groepen = new Set(Object.keys(ISDE).filter(telt).map(k => ISDE[k].g));
-  const dubbel = groepen.size >= 2 || (groepen.size >= 1 && (v.wp || v.zb));
+  // v.tweede: de schets onder "Mijn situatie" weet dat er nog een tweede soort isolatie volgt
+  const dubbel = groepen.size >= 2 || (groepen.size >= 1 && (v.wp || v.zb || v.tweede));
   const regels = [], meld = [];
-  let isolatie = 0, glasOver = ISDE.hr.max;
+  let isolatie = 0; const over = {dak:GROEP.dak[0], vloer:GROEP.vloer[0], glas:GROEP.glas[0]};
   for (const k in ISDE){
     if (!m2[k]) continue;
     const r = ISDE[k];
     if (!telt(k)){ meld.push(["warn", r.t + ": te weinig m²", "Minimaal " + r.min + " m² nodig voor ISDE."]); continue; }
-    let opp = Math.min(m2[k], r.max);
-    if (r.g === "glas"){ opp = Math.min(opp, glasOver); glasOver -= opp; }
-    if (opp < m2[k]) meld.push(["warn", r.t + ": maximum bereikt", r.g === "glas" ? "ISDE vergoedt maximaal " + ISDE.hr.max + " m² glas in totaal; er is gerekend met " + nl(opp, 1).replace(",0", "") + " m²." : "ISDE vergoedt maximaal " + r.max + " m²; daarmee is gerekend."]);
+    const eigen = Math.min(m2[k], r.max); let opp = eigen;
+    if (r.g in over){ opp = Math.min(opp, over[r.g]); over[r.g] -= opp; }
+    if (opp < m2[k]) meld.push(["warn", r.t + ": maximum bereikt", opp < eigen || r.g === "glas" ? "ISDE vergoedt maximaal " + GROEP[r.g][0] + " m² " + GROEP[r.g][1] + "; er is gerekend met " + nl(opp, 1).replace(",0", "") + " m²." : "ISDE vergoedt maximaal " + r.max + " m²; daarmee is gerekend."]);
     if (!opp) continue;
     const tarief = (typeof r.e === "object" ? r.e[jaar] : r.e) * (dubbel ? 2 : 1);
     const b = opp * tarief; isolatie += b;
     regels.push([r.t, nl(opp, 1).replace(",0", "") + " m² × € " + nl(tarief, 2), b]);
+    if (k === "spouw" && jaar === 2026) meld.push(["ok", "Spouwmuur: € 6 bij uitvoering in 2027", "Hier is met € 5,25 per m² gerekend. Wordt de spouwmuur op of na 1 januari 2027 gevuld, dan is het € 6 (bij twee maatregelen € 12), ook als de offerte uit 2026 is."]);
   }
   let vent = 0, wp = 0;
   if (v.vent){
@@ -404,8 +521,8 @@ function bereken(v){
     else meld.push(["warn", "Ventilatie zonder isolatie", "De € 400 krijg je alleen samen met een isolatiemaatregel."]);
   }
   if (v.wp){
-    const w = WP[jaar], kw = v.kw > 0 ? Math.min(v.kw, 25) : 5;
-    if (v.kw > 25) meld.push(["warn", "Vermogen boven 25 kW", "ISDE rekent met maximaal 25 kW; daarmee is gerekend."]);
+    const w = WP[jaar], kw = v.kw > 0 ? Math.min(v.kw, 70) : 5;
+    if (v.kw > 70) meld.push(["warn", "Vermogen boven 70 kW", "Deze formule geldt tot en met 70 kW; daarmee is gerekend. Daarboven gelden andere bedragen."]);
     if (!(v.kw > 0)) meld.push(["warn", "Vermogen niet ingevuld", "Gerekend met 5 kW. Gebruik het subsidiabele vermogen van de meldcodelijst van RVO; dat wijkt soms af van het typeplaatje."]);
     wp = w.start + kw * w.kw + (v.appp ? w.appp : 0) + (v.slim ? w.slim : 0);
     regels.push(["Warmtepomp " + nl(kw, 1).replace(",0","") + " kW", "€ " + nl(w.start, 0) + " + " + nl(kw,1).replace(",0","") + " × € " + w.kw + (v.appp ? " + € " + w.appp : "") + (v.slim && w.slim ? " + € " + w.slim : ""), wp]);
@@ -414,7 +531,8 @@ function bereken(v){
   const isde = isolatie + vent + wp;
   let gemeente = 0;
   if (v.hb && groepen.size){
-    if (jaar === 2027) meld.push(["no", "Gemeentelijke subsidie niet meegerekend", "De regeling vervalt op 31 december 2026. Vraag hem nog dit jaar aan met een offerte; uitvoeren mag daarna 12 maanden."]);
+    if (new Date() > GEMEENTE_EIND) meld.push(["warn", "Gemeentelijke subsidie niet meegerekend", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg."]);
+    else if (jaar === 2027) meld.push(["no", "Gemeentelijke subsidie niet meegerekend", "De regeling vervalt op 31 december 2026. Vraag hem uiterlijk 30 december aan met een offerte; uitvoeren mag daarna 12 maanden."]);
     else if (!(v.kosten > 0)) meld.push(["warn", "Vul de kosten in", "De gemeente vergoedt 100% van de isolatiekosten tot € 1.800. Zonder bedrag kan dit niet worden meegerekend."]);
     else gemeente = Math.min(GEMEENTE_MAX, v.kosten);
   } else if (v.hb && v.kosten > 0 && jaar === 2026) {
@@ -425,8 +543,208 @@ function bereken(v){
   if (v.zb) meld.push(["ok", "Zonneboiler", "Daar komt nog gemiddeld " + eur(ZB[0]) + " tot " + eur(ZB[1]) + " ISDE bij, afhankelijk van collector en vat. Niet in het totaal opgenomen."]);
   if (v.kosten > 0 && isolatie + gemeente > v.kosten) meld.push(["warn", "Subsidie samen hoger dan de kosten", "De gemeente vergoedt nooit meer dan de factuur. Of je beide bedragen volledig krijgt als ze samen boven de kosten (" + eur(v.kosten) + ") uitkomen staat niet in de regeling; vraag het na bij het Energieloket."]);
   meld.push(v.ink ? ["ok", "Lenen tegen 0%", "Met een verzamelinkomen onder € 60.000 leen je de rest renteloos bij het Warmtefonds (€ 1.000 – € 29.000)."]
-                  : ["warn", "Lenen kost rente", "Boven € 60.000 verzamelinkomen rekent het Warmtefonds een vaste rente van ongeveer 4,6 – 5,0% (oktober 2026)."]);
+                  : ["warn", "Lenen kost rente", "Boven € 60.000 verzamelinkomen rekent het Warmtefonds een vaste rente van 4,32 – 4,77% (27 november 2026)."]);
   return {regels, isolatie, vent, wp, isde, gemeente, totaal: isde + gemeente, dubbel, meld};
+}
+
+// ---------- mijn situatie: van schets naar volgende stap ----------
+const A_NUM = ["a_bj","a_kl","a_pv","a_sb","a_mg","a_dd","a_md","a_vh","a_mv","a_mgl","a_gas"];
+const A_SEL = ["a_lb","a_wt","a_pl","a_gv","a_dk","a_vl","a_gl","a_vn","a_vw","a_ds","a_vs","a_gw","a_kz","a_af","a_fa"];
+const A_CHK = ["a_hb","a_mon","a_meer","a_bo","a_ba","a_ink","a_dv"];
+// de extra vragen achter "Ik weet meer", met de waarde die geldt zolang dat vinkje uit staat
+const A_MEER = {sb:0, mg:0, dd:0, md:0, vh:0, mv:0, mgl:0, gas:0, ds:"?", vs:"?", gw:"?", kz:"?", af:"?", fa:"?", dv:false};
+// gemiddelde besparing in m³ gas per jaar, van geen naar goede isolatie (Milieu Centraal, november 2026)
+const BESPAAR = {spouw:{tussen:180, hoek:400, twee:400, vrij:600}, vloer:{tussen:80, hoek:130, twee:170, vrij:250}, dak:{tussen:320, hoek:340, twee:360, vrij:550}};
+const WONING = {tussen:"tussenwoning", hoek:"hoekwoning", twee:"twee-onder-een-kap", vrij:"vrijstaande woning"};
+const GASPRIJS = 1.37, GAS_GEMIDDELD = 1040;   // de gasprijs waarmee Milieu Centraal rekent; het gemiddelde verbruik volgens de Consumentenbond
+const go = (t, tekst) => `<span class="lnk" data-go="${t}" tabindex="0">${tekst}</span>`;
+
+// s: de schets; nu: de datum (bepaalt de natuurkalender en de termijnen). Geeft de stappen in volgorde van aanpak.
+function advies(s, nu){
+  const maand = nu.getMonth() + 1, in2026 = nu.getFullYear() <= 2026;
+  const dagen = Math.ceil((GEMEENTE_EIND - nu) / 864e5);
+  const app = s.wt === "app", tel = o => Object.values(o).filter(Boolean).length, cm = x => nl(x, 1).replace(",0", "");
+  // de vier bouwdelen van de gemeentelijke regeling: gevel, dak/zolder, vloer/bodem en glas
+  const open = {gevel: s.gv === "leeg" || s.gv === "massief", dak: s.dk === "niet" || s.dk === "matig", vloer: s.vl === "niet", glas: s.gl === "enkel" || s.gl === "dubbel"};
+  const vraag = {gevel: s.gv === "?", dak: s.dk === "?", vloer: s.vl === "?", glas: s.gl === "?"};
+  const nOpen = tel(open), nVraag = tel(vraag), oud = s.bj > 0 && s.bj < 1992, labelDG = "DEFG".includes(s.lb);
+
+  // gemeentelijke isolatiesubsidie: grondgebonden koopwoning met label D–G, of van vóór 1992 met minstens twee te isoleren bouwdelen
+  let gem;
+  if (!s.hb) gem = "nee";
+  else if (app) gem = oud || !s.bj ? "vve" : "nee";
+  else if (dagen < 1) gem = "voorbij";
+  else if (labelDG) gem = nOpen ? "ja" : nVraag ? "misschien" : "klaar";
+  else if (oud && nOpen >= 2) gem = "ja";
+  else if (((oud || !s.bj) && nOpen + nVraag >= 2) || (s.lb === "?" && nOpen + nVraag >= 1)) gem = "misschien";
+  else gem = "nee";
+
+  // natuurkalender: spouwmuur niet in de winterrust (nov–feb) of de kraamtijd (apr–jul), tenzij op tijd natuurvrij gemaakt
+  const winter = maand >= 11 || maand <= 2, kraam = maand >= 4 && maand <= 7;
+  const bedrijf = " Kies een bedrijf dat natuurvriendelijk isoleert" + (s.pl === "buiten" ? "; in het buitengebied vraag je eerst de gemeente welke regels gelden." : ".");
+  const natuurSpouw = (winter ? "Het is nu winterrust voor vleermuizen: de spouw vullen kan alleen als de muur vóór 1 november natuurvrij is gemaakt. Reken dus op uitvoering vanaf maart; de offerte en de subsidieaanvraag kunnen nu al."
+    : kraam ? "Het is nu kraamtijd voor vleermuizen: de spouw vullen kan alleen als de muur vóór 1 april natuurvrij is gemaakt, anders vanaf 1 augustus."
+    : "Nu kan het: het is geen winterrust (november tot en met februari) en geen kraamtijd (april tot en met juli).") + bedrijf;
+  const natuurDak = "Onder het dak verblijven vaak beschermde vogels en vleermuizen; er zijn perioden waarin het niet mag en er gelden extra voorwaarden." + bedrijf;
+  const bespaar = k => BESPAAR[k][s.wt] ? [["Besparing", "Gemiddeld ± " + nl(BESPAAR[k][s.wt], 0) + " m³ gas per jaar voor een " + WONING[s.wt] + " (± " + eur(BESPAAR[k][s.wt] * GASPRIJS) + " bij € 1,37 per m³), van geen naar goede isolatie. Bron: Milieu Centraal."]] : [];
+
+  // isolatie, in volgorde van wat zich meestal het snelst terugverdient. k is de ISDE-maatregel (voor de indicatie in euro's),
+  // m2 de maat uit "Ik weet meer", laat: wel een open bouwdeel, maar niet iets om nu mee te beginnen
+  const iso = [];
+  if (!app){
+    if (s.gv === "leeg"){
+      if (s.sb > 0 && s.sb < 4.5) iso.push({t:"Spouwmuur: eerst laten meten", sub:"Een spouw van " + cm(s.sb) + " cm is waarschijnlijk te smal voor subsidie", rij:[["Subsidie","De ISDE en de gemeente vragen Rd 1,1. Vijf centimeter isolatie geeft gemiddeld Rd 1,2 (Milieu Centraal); met " + cm(s.sb) + " cm haal je dat waarschijnlijk niet. Vullen kan nog steeds zinvol zijn, maar reken dan niet op subsidie. Laat het isolatiebedrijf de spouw meten."],["Natuur", natuurSpouw]]});
+      else iso.push({k:"spouw", m2:s.mg, t:"Spouwmuur laten vullen", sub:"Meestal de maatregel die zich het snelst terugverdient", rij:[["Subsidie", in2026 ? "ISDE € 5,25 per m², of € 6 als de muur in 2027 wordt gevuld. Minimaal 10 m²." : "ISDE € 6 per m². Minimaal 10 m²."],["Natuur", natuurSpouw]].concat(bespaar("spouw"))});
+    }
+    if (s.vl === "niet"){
+      if (s.vs === "geen") iso.push({laat:true, t:"Vloer isoleren: alleen bij een nieuwe vloer", sub:"Zonder kruipruimte kan het alleen bovenop de vloer, of als de vloer toch vervangen wordt", rij:[["Subsidie","ISDE € 5,50 per m² als een bedrijf het bij de verbouwing doet. Minimaal 20 m²."]]});
+      else if (s.vh > 0 && s.vh < 35) iso.push({k:"bodem", m2:s.mv, t:"Bodem van de kruipruimte isoleren", sub:"Kruipruimte van " + cm(s.vh) + " cm: te laag om tegen de onderkant van de vloer te werken", rij:[["Subsidie","ISDE € 3 per m² voor bodemisolatie. Minimaal 20 m². Voor isolatie tegen de vloer zelf is ongeveer 35 cm onder de balken nodig (Milieu Centraal)."]]});
+      else iso.push({k:"vloer", m2:s.mv, t: s.vh >= 35 ? "Vloer isoleren tegen de onderkant" : "Vloer of bodem isoleren", sub: s.vh >= 35 ? "Kruipruimte van " + cm(s.vh) + " cm: hoog genoeg, en het kan in de regel het hele jaar" : "Kan in de regel het hele jaar, ook nu", rij:[["Subsidie", s.vh >= 35 ? "ISDE € 5,50 per m². Minimaal 20 m²." : "ISDE € 5,50 per m² voor de vloer of € 3 per m² voor de bodem van de kruipruimte. Minimaal 20 m²."]].concat(bespaar("vloer"))});
+    }
+    if (s.dk === "niet"){
+      if (s.ds === "zolder") iso.push({k:"zolder", m2:s.md, t:"Zoldervloer isoleren", sub:"Goedkoper dan het dak en het bespaart evenveel, zolang de zolder onverwarmd blijft", rij:[["Subsidie","ISDE € 4 per m² zoldervloer. Minimaal 20 m². De zolder moet onverwarmd zijn en af te sluiten met een luik of deur."]].concat(bespaar("dak"))});
+      else if (s.ds === "plat") iso.push({k:"dak", m2:s.md, t:"Plat dak isoleren", sub:"Het beste als de dakbedekking toch vervangen wordt: isolatie bovenop", rij:[["Subsidie","ISDE € 16,25 per m². Minimaal 20 m²."],["Natuur", natuurDak]]});
+      else iso.push({k:"dak", m2:s.md, t: s.ds === "schuin" ? "Dak isoleren" : "Dak of zoldervloer isoleren", sub: s.dv ? "De pannen gaan er toch af: laat het dan van buitenaf doen" : "Warmte stijgt: een ongeïsoleerd dak is een groot lek",
+        rij:[["Subsidie", s.ds === "schuin" ? "ISDE € 16,25 per m² dak. Minimaal 20 m²." : "ISDE € 16,25 per m² dak, of € 4 per m² zoldervloer als de zolder onverwarmd blijft. Minimaal 20 m²."]].concat(s.dv ? [["Hoe","Van buitenaf, tegelijk met de nieuwe pannen: dan loopt de isolatie door over de balken en verlies je binnen geen ruimte."]] : [], [["Natuur", natuurDak]], bespaar("dak"))});
+    }
+    if (open.glas){
+      const termijn = in2026 ? [["Termijn","Teken de offerte voor triple glas in nieuwe kozijnen uiterlijk 31 december 2026: dan houd je € 111 per m², ook bij plaatsing in 2027."]] : [];
+      const g = s.kz === "slecht" ? {k:"triple", t:"Nieuwe kozijnen met triple glas", sub:"De kozijnen zijn aan vervanging toe: neem dan meteen triple glas", rij:[["Subsidie", in2026 ? "ISDE € 111 per m² voor triple glas in nieuwe kozijnen (2027: € 55). Minimaal 3 m²." : "ISDE € 55 per m² voor triple glas in nieuwe kozijnen. Minimaal 3 m²."]].concat(termijn)}
+        : s.kz === "goed" ? {k:"hr", t:"HR++ glas in de bestaande kozijnen", sub:"De kozijnen zijn nog goed: alleen het glas vervangen", rij:[["Subsidie", (in2026 ? "ISDE € 25 per m² voor HR++ (2027: € 30)." : "ISDE € 30 per m² voor HR++.") + " Minimaal 3 m². Triple glas in bestaande kozijnen krijgt hetzelfde bedrag als HR++."]]}
+        : {k:"hr", t:"Glas vervangen door HR++ of triple", sub: s.gl === "enkel" ? "Begin met het enkel glas; kan het hele jaar" : "Kan het hele jaar", rij:[["Subsidie", in2026 ? "ISDE € 25 per m² voor HR++ (2027: € 30) en € 111 per m² voor triple glas in nieuwe kozijnen (2027: € 55). Minimaal 3 m²." : "ISDE € 30 per m² voor HR++ en € 55 per m² voor triple glas in nieuwe kozijnen. Minimaal 3 m²."]].concat(termijn)};
+      g.m2 = s.mgl;
+      if (s.gw === "boven"){ g.laat = true; g.sub = "Alleen in slaapkamers of op zolder: minder dringend, daar stook je weinig"; }
+      else if (s.gw === "woon") g.sub = "Begin in de woonruimtes: daar stook je het meest";
+      iso.push(g);
+    }
+    if (s.gv === "massief") iso.push({k:"gevel", m2:s.mg, t:"Gevel isoleren aan de binnen- of buitenkant", sub:"Zonder spouw is dit ingrijpender; het beste bij een verbouwing", rij:[["Subsidie","ISDE € 20,25 per m². Minimaal 10 m²."],["Natuur","Bij isolatie aan de buitenkant spelen de regels voor vleermuizen en vogels ook; vraag het isolatiebedrijf."]]});
+    if (s.dk === "matig"){
+      const dik = s.dd >= 13;
+      iso.push({k:"dak", m2:s.md, laat:dik, t:"Dak bijisoleren", sub: dik ? "Met " + cm(s.dd) + " cm zit je waarschijnlijk al rond Rd 3,5: hier valt weinig te winnen" : s.dv ? "De pannen gaan er toch af: neem het dan mee, van buitenaf" : "Minder dringend: doe dit als het dak toch open moet",
+        rij:[["Subsidie","ISDE € 16,25 per m², maar alleen als de nieuwe laag zelf Rd 3,5 haalt. Minimaal 20 m²."]].concat(s.dd > 0 ? [["Nu","± " + cm(s.dd) + " cm is bij glas- of steenwol ongeveer Rd " + nl(s.dd * 0.27, 1) + ". Rd 3,5 is ± 13 cm wol of 8 à 9 cm PIR."]] : [], [["Natuur", natuurDak]])});
+    }
+  }
+  const eerst = iso.filter(x => !x.laat), later = iso.filter(x => x.laat);
+  eerst.forEach((x, i) => x.w = i < 2 ? "nu" : "gauw");
+  later.forEach(x => x.w = "later");
+  if (eerst.length && gem === "ja") eerst[0].rij.push(["Gemeente","Tot € 1.800 voor al je isolatie samen, bovenop de ISDE. Vraag uiterlijk 30 december 2026 aan met de offerte; uitvoeren mag tot 12 maanden na de toekenning."]);
+  const isoKlaar = !app && !iso.length && !nVraag;   // pas dan schuiven de latere stappen op naar "nu"
+
+  // indicatie in euro's met dezelfde rekenregels als de Rekenhulp, voor de aangeraden maatregelen waarvan de maat bekend is
+  const maten = {}, soorten = eerst.filter(x => x.k).length;
+  eerst.forEach(x => { if (x.k && x.m2 > 0) maten[x.k] = (maten[x.k] || 0) + x.m2; });
+  let schat = null;
+  if (Object.keys(maten).length){
+    schat = bereken(Object.assign({jaar: in2026 ? 2026 : 2027, tweede: soorten >= 2}, maten));
+    eerst.forEach(x => {
+      if (!x.k || !(x.m2 > 0)) return;
+      const regel = schat.regels.find(q => q[0] === ISDE[x.k].t);
+      x.rij.push(["Indicatie", regel ? "± " + eur(regel[2]) + " ISDE (" + regel[1] + (schat.dubbel ? "; het dubbele tarief, omdat je meer dan één soort isolatie doet" : "") + ")." : "Minder dan het minimum van " + ISDE[x.k].min + " m²: daarvoor is er geen ISDE."]);
+    });
+  }
+
+  const st = [];
+  if (app) st.push({t:"Isolatie via de VvE", sub:"Gevel, dak, vloer en vaak ook het glas zijn van de VvE", w: nOpen || nVraag ? "nu" : "klaar", rij:[["Subsidie","Voor koopappartementen van vóór 1992 is er de Hardenbergse VvE-regeling: 100% van de kosten tot € 1.800 per appartement, tot 31 december 2027. Alleen de VvE kan aanvragen."],["Lenen","Kleine VvE's (2 tot 7 appartementen) kunnen bij de gemeente een stimuleringslening krijgen."]]});
+  eerst.concat(later).forEach(x => st.push(x));
+  if (!app && nVraag){
+    const tips = [];
+    if (vraag.gevel) tips.push(["Buitenmuren", (!s.bj ? "" : s.bj < 1930 ? "Huizen van vóór ± 1930 hebben meestal geen spouw. " : s.bj < 1976 ? "Huizen uit deze tijd hebben meestal een spouw die nog leeg is. " : "Vanaf ± 1976 is de spouw bij de bouw meestal al gevuld. ") + "Een isolatiebedrijf of de energiecoach kan in de spouw kijken."]);
+    if (vraag.dak) tips.push(["Dak","Kijk op zolder tussen de balken of achter het beschot of er isolatie zit en hoe dik die is."]);
+    if (vraag.vloer) tips.push(["Vloer","Kijk door het kruipluik of er iets tegen de onderkant van de vloer zit of op de bodem ligt."]);
+    if (vraag.glas) tips.push(["Glas","In de metalen rand tussen de ruiten staat vaak het type (HR++) en het jaartal."]);
+    tips.push(["Hulp","De gratis energiecoach loopt het met je na. Het energielabel van je huis staat op ep-online.nl."]);
+    st.push({t:"Uitzoeken wat er al geïsoleerd is", sub: nVraag + (nVraag === 1 ? " bouwdeel staat" : " bouwdelen staan") + " nog op \"weet ik niet\"", w:"zoek", rij:tips});
+  }
+  if (isoKlaar) st.push({t:"Isolatie", sub:"Volgens je schets op orde", w:"klaar", rij:[]});
+
+  if (s.vn === "co2") st.push({t:"Ventilatie", sub:"CO₂-gestuurd of WTW: op orde", w:"klaar", rij:[]});
+  else if (!app) st.push({t:"Ventilatie verbeteren", sub: eerst.length ? "Neem dit mee met de isolatie" : s.vn === "?" ? "Kijk of er een ventilatiebox hangt, vaak op zolder" : "Zonder nieuwe isolatie is hier geen subsidie voor", w: eerst.length ? "nu" : "later", rij:[["Waarom","Een goed geïsoleerd huis moet actief ventileren, anders krijg je vocht en schimmel."],["Subsidie","ISDE € 400 voor CO₂-gestuurde ventilatie of WTW, maar alleen samen met een isolatiemaatregel en aangevraagd binnen 24 maanden daarna."]]});
+
+  if (!app){
+    if (s.pv > 0) st.push({t:"Zonnepanelen", sub: s.pv + (s.pv === 1 ? " paneel: ligt er al" : " panelen: liggen er al"), w:"klaar", rij:[]});
+    else st.push({t:"Zonnepanelen leggen", sub:"Kan tegelijk met de isolatie", w: isoKlaar ? "nu" : "gauw", rij:[["Subsidie","Geen, wel 0% btw. Het Warmtefonds financiert ze."],["Hoeveel","Salderen stopt op 1 januari 2027. Stem het aantal panelen af op wat je zelf overdag kunt gebruiken, en vraag een berekening zonder saldering."]].concat(open.dak && s.ds !== "zolder" ? [["Volgorde","Wordt het dak van buitenaf geïsoleerd, doe dat dan eerst."]] : [])});
+
+    const waarom = "Vanaf 1 januari 2027 is teruggeleverde stroom nog maar een paar cent waard, en stroom die je zelf gebruikt het volle tarief.";
+    if (s.bo) st.push({t:"Zonnestroom zelf gebruiken", sub:"Boiler of sturing: geregeld", w:"klaar", rij:[]});
+    else if (s.vw === "wp") st.push({t:"Verbruik naar de zon schuiven", sub:"Laat de warmtepomp overdag warm water maken", w: s.pv > 0 ? "gauw" : "later", rij:[["Waarom", waarom]]});
+    else st.push({t:"Zonnestroom zelf gebruiken: boiler met slimme sturing", sub: s.pv > 0 ? "Warm water op je eigen overschot in plaats van op gas" : "Pas zinvol als er zonnepanelen liggen", w: s.pv > 0 ? (isoKlaar ? "nu" : "gauw") : "later", rij:[["Waarom", waarom + " Een elektrische boiler die opwarmt op je overschot maakt er warm water van; de cv-ketel hoeft dan in de zomer nauwelijks aan."],["Subsidie","Geen. Uitleg en prijzen onder " + go("ardo","Zonnestroom zelf gebruiken") + "."]]});
+  }
+
+  if (s.vw === "hybride") st.push({t:"Verwarming", sub:"Hybride warmtepomp: ligt er al", w:"klaar", rij:[]});
+  else if (s.vw === "wp") st.push({t:"Verwarming", sub:"Volledig elektrische warmtepomp: klaar", w:"klaar", rij:[]});
+  else if (s.vw === "anders") st.push({t:"Verwarming", sub:"Geen cv-ketel op gas: vraag het Energieloket wat bij jouw installatie past", w:"later", rij:[]});
+  else {
+    const oudK = s.kl >= 12;
+    const afgifte = s.af === "lt" ? " Met vloerverwarming of lagetemperatuurradiatoren is het huis geschikt voor volledig elektrisch; vraag dan beide offertes." : s.af === "rad" ? " Met gewone radiatoren is een hybride de logische eerste stap." : s.bj >= 1992 ? " Bij een goed geïsoleerd huis van 1992 of later kan volledig elektrisch ook; vraag dan beide offertes." : "";
+    const fase = s.fa === "1" ? " Je hebt nu 1 fase: voor een hybride is dat meestal genoeg, voor volledig elektrisch is 3×25 A nodig; vraag die vroeg aan." : s.fa === "3" ? " Je hebt al 3 fasen: de aansluiting is geen belemmering." : " Voor volledig elektrisch is soms een zwaardere aansluiting (3×25 A) nodig; vraag die vroeg aan.";
+    const rij = [["Wat", app ? "Appartementen vallen voorlopig buiten de hybride-norm; overleg met de VvE wat er kan." : "Als de ketel aan vervanging toe is: een hybride warmtepomp." + afgifte + " Een werkende ketel mag blijven."],
+      ["Besparing","Een hybride warmtepomp bespaart gemiddeld 65% van het gas voor verwarming (Milieu Centraal, aangehaald door het kabinet)."],
+      ["Subsidie", in2026 ? "ISDE 2026: € 1.025 + € 225 per kW, + € 200 bij A+++. Vanaf 2027: € 120 per kW, + € 250 bij A+++ en + € 200 voor een slim toestel. Een offerte die uiterlijk 31 december 2026 getekend is houdt de bedragen van 2026." : "ISDE: € 1.025 + € 120 per kW, + € 250 bij A+++ en + € 200 voor een slim toestel."],
+      ["Regels","Het kabinet wil dat vanaf 2029 bij vervanging van de ketel een slimme hybride warmtepomp (of volledig elektrisch) de norm is. Dat is nog geen wet."]];
+    if (nOpen && !app) rij.push(["Combineren","Komt de warmtepomp binnen 24 maanden na een isolatiemaatregel, dan verdubbelt de ISDE voor die isolatie."]);
+    rij.push(["Praktisch","De buitenunit mag op de erfgrens met de buren niet meer dan 40 dB maken." + fase]);
+    st.push({t: oudK ? "Offerte vragen voor een hybride warmtepomp" : "Verwarming: ketel laten uitdienen",
+      sub: !s.kl ? "Vul de leeftijd van de ketel in voor een scherper advies" : s.kl < 10 ? "Ketel van " + s.kl + " jaar: laten zitten" : !oudK ? "Ketel van " + s.kl + " jaar: alvast rondkijken" : "Ketel van " + s.kl + " jaar: regel het vóór hij stukgaat, dan hoef je niet in de kou te kiezen",
+      w: oudK ? (isoKlaar ? "nu" : "gauw") : "later", rij});
+  }
+
+  if (!app) st.push(s.ba ? {t:"Thuisbatterij", sub:"Staat er al; meld hem aan op energieleveren.nl als dat nog niet is gebeurd", w:"klaar", rij:[]}
+    : {t:"Thuisbatterij", sub:"Pas als al het andere gedaan is", w:"later", rij:[["Subsidie","Geen, en 21% btw."],["Waarom laatst","Schuif eerst verbruik naar de zon (boiler, wasmachine, vaatwasser overdag). Wat er dan nog over is bepaalt of een batterij uit kan en hoe groot hij moet zijn."]]});
+
+  const rang = {nu:0, zoek:1, gauw:2, later:3, klaar:4};
+  const stappen = st.map((x, i) => [x, i]).sort((a, b) => rang[a[0].w] - rang[b[0].w] || a[1] - b[1]).map(x => x[0]);
+
+  // meldingen: boven de stappen alleen wat haast heeft of voor alles geldt, de rest eronder
+  const top = [], meld = [];
+  if (gem === "ja") top.push(["no", "Gemeentelijke isolatiesubsidie: nog " + dagen + (dagen === 1 ? " dag" : " dagen"), "Je huis komt volgens je schets in aanmerking (" + (labelDG ? "energielabel " + s.lb : "gebouwd vóór 1992 met " + nOpen + " bouwdelen die nog geïsoleerd kunnen worden") + "): 100% van de kosten tot € 1.800. Vraag uiterlijk 30 december 2026 aan bij het <a href=\"https://nip.duurzaambouwloket.nl/hardenberg\">Duurzaam Bouwloket</a>, met een offerte. Bel 085 023 22 22 of er nog budget is."]);
+  else if (gem === "misschien") top.push(["warn", "Gemeentelijke isolatiesubsidie: misschien", "De regeling (tot € 1.800, aanvragen uiterlijk 30 december 2026) is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. Vul je bouwjaar, je label en de bouwdelen in die je nog niet weet."]);
+  else if (gem === "klaar") top.push(["ok", "Gemeentelijke isolatiesubsidie", "Je label valt eronder, maar volgens je schets is er niets meer te isoleren."]);
+  else if (gem === "voorbij") top.push(["warn", "Gemeentelijke isolatiesubsidie vervallen", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg; de ISDE loopt door."]);
+  else if (gem === "nee" && (nOpen || nVraag)) top.push(["warn", "Geen gemeentelijke isolatiesubsidie", !s.hb ? "Die is alleen voor koopwoningen in de gemeente Hardenberg die je zelf bewoont." : app ? "De VvE-regeling is voor koopappartementen van vóór 1992." : "Volgens je schets niet: de regeling is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. De ISDE kun je wel krijgen."]);
+  if (s.mon) top.push(["warn","Monument of beschermd gezicht","Voor zonnepanelen, nieuw glas, isolatie aan de buitenkant en de buitenunit van een warmtepomp is dan vaak een vergunning nodig; vraag de gemeente vóór je iets bestelt. Monumenten vallen voorlopig buiten de hybride-norm, en de ISDE heeft voor monumenten eigen glasregels."]);
+
+  if (s.bj >= 2019) meld.push(["warn","Geen ISDE voor woningen van 2019 of later","De ISDE voor isolatie, ventilatie en warmtepomp is er alleen voor woningen van vóór 2019."]);
+  else if (soorten >= 2) meld.push(["ok","Twee soorten isolatie: ISDE dubbel","Voer je twee soorten isolatie uit binnen 24 maanden, dan verdubbelt het bedrag per m² voor allebei. Reken het uit in de " + go("reken","Rekenhulp") + "."]);
+  else if (soorten === 1) meld.push(["warn","Eén maatregel erbij verdubbelt de ISDE","Met een tweede soort isolatie, een warmtepomp of een zonneboiler binnen 24 maanden verdubbelt het bedrag per m². Reken het uit in de " + go("reken","Rekenhulp") + "."]);
+  if (s.gas >= 1.5 * GAS_GEMIDDELD) meld.push(["warn","Gasverbruik: hoog","Met " + nl(s.gas, 0) + " m³ per jaar zit je ruim boven het gemiddelde huishouden (± " + nl(GAS_GEMIDDELD, 0) + " m³). Isoleren levert hier meer op dan de gemiddelden hierboven; doe dat vóór de warmtepomp, dan kan die kleiner."]);
+  else if (s.gas > 0 && s.gas <= 0.65 * GAS_GEMIDDELD) meld.push(["ok","Gasverbruik: laag","Met " + nl(s.gas, 0) + " m³ per jaar zit je ruim onder het gemiddelde huishouden (± " + nl(GAS_GEMIDDELD, 0) + " m³). Elke maatregel bespaart dan minder dan de gemiddelden hierboven; kijk extra kritisch naar wat het kost."]);
+  if ((s.pl === "centrum" || s.pl === "balkbrug") && s.vw === "ketel") meld.push(["warn","Warmtenet mogelijk in beeld","De gemeente noemt het centrum van Hardenberg en Balkbrug als de twee gebieden waar een warmtenet op termijn kan passen (Transitievisie Warmte 2021). Er is nog niets aangewezen. Vraag de stand van zaken na vóór je een warmtepomp koopt; isoleren is hoe dan ook zinvol."]);
+  if (s.pl === "marienberg") meld.push(["ok","Mariënberg","Begin 2027 start de gemeente hier een wijkgerichte aanpak om energie te besparen. Kijk op hardenberg.nl wat er wordt aangeboden."]);
+  if (stappen.some(x => x.w !== "klaar")) meld.push(s.ink ? ["ok","Lenen tegen 0%","Met een verzamelinkomen onder € 60.000 leen je bij het Warmtefonds renteloos (€ 1.000 – € 29.000). Zie " + go("lenen","Lenen") + "."]
+    : ["warn","Lenen kost rente","Boven € 60.000 verzamelinkomen rekent het Warmtefonds 4,32 – 4,77% (27 november 2026). Zie " + go("lenen","Lenen") + "."]);
+
+  return {stappen, top, meld, gem, dagen, schat, maten, eerst: stappen.find(x => x.w !== "klaar")};
+}
+
+function toonAdvies(){
+  const s = {};
+  A_NUM.forEach(k => s[k.slice(2)] = getal($(k).value));
+  ["bj","kl","pv"].forEach(k => s[k] = Math.round(s[k]));
+  A_SEL.forEach(k => s[k.slice(2)] = $(k).value);
+  A_CHK.forEach(k => s[k.slice(2)] = $(k).checked);
+  if (s.bj < 1500 || s.bj > 2030) s.bj = 0;
+  // de extra vragen tellen alleen mee als ze zichtbaar zijn
+  document.querySelectorAll("#aform .meer").forEach(e => e.hidden = !s.meer);
+  if (!s.meer) Object.assign(s, A_MEER);
+  const r = advies(s, new Date());
+  const GEM = {ja:"tot € 1.800", misschien:"misschien", klaar:"niets meer te isoleren", vve:"via de VvE", voorbij:"vervallen", nee:"nee"};
+  const WN = {nu:["nu","nu doen"], zoek:["gauw","uitzoeken"], gauw:["gauw","daarna"], later:["later","later"], klaar:["klaar","klaar"]};
+  const fb = m => `<div class="fb ${m[0]}"><div><b>${m[1]}</b> ${m[2]}</div></div>`;
+  $("a_kpis").innerHTML =
+    `<div class="kpi"><b>${r.eerst ? r.eerst.t : "De grote stappen zijn gezet"}</b><small>Volgende stap</small></div>` +
+    `<div class="kpi"><b>${GEM[r.gem]}</b><small>Gemeentelijke isolatiesubsidie${r.gem === "ja" || r.gem === "misschien" ? " · nog " + r.dagen + (r.dagen === 1 ? " dag" : " dagen") : ""}</small></div>` +
+    (r.schat ? `<div class="kpi"><b>± ${eur(r.schat.isolatie)}</b><small>ISDE voor isolatie, indicatie</small></div>`
+             : `<div class="kpi"><b>${r.stappen.filter(x => x.w !== "klaar").length} van ${r.stappen.length}</b><small>stappen nog te doen</small></div>`);
+  // de maten uit de schets overnemen in de Rekenhulp, voor de opbouw en de gemeentelijke subsidie
+  $("a_actie").innerHTML = r.schat ? `<button type="button" class="knop" id="a_naar">Zet deze maten in de Rekenhulp</button><span class="hint">Daar zie je de opbouw en tel je de gemeentelijke subsidie erbij. Wat er nu in de Rekenhulp staat wordt vervangen.</span>` : "";
+  if (r.schat) $("a_naar").onclick = () => { Object.keys(ISDE).forEach(k => $(k).value = r.maten[k] ? nl(r.maten[k], 1).replace(",0", "") : ""); tab("reken"); toon(); scrollTo(0, 0); };
+  $("a_top").innerHTML = r.top.map(fb).join("");
+  $("a_meld").innerHTML = r.meld.map(fb).join("");
+  let n = 0;
+  $("a_uit").innerHTML = r.stappen.map(x => {
+    const af = x.w === "klaar";
+    return `<details class="stap${af ? " af" : ""}"${x.w === "nu" || x.w === "zoek" ? " open" : ""}><summary><span class="nr">${af ? "✔" : ++n}</span><span class="ti">${x.t}<small>${x.sub}</small></span><span class="wn ${WN[x.w][0]}">${WN[x.w][1]}</span></summary>${x.rij.length ? `<div class="in"><dl>${x.rij.map(q => `<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join("")}</dl></div>` : ""}</details>`;
+  }).join("");
 }
 
 // ---------- UI ----------
@@ -465,22 +783,26 @@ function toon(){
   h += `<tr class="tot"><th>Totaal</th><td></td><td class="r ans">${eur(r.totaal)}</td></tr></tbody>`;
   $("uit").innerHTML = h;
   $("meldingen").innerHTML = r.meld.map(m => `<div class="fb ${m[0]}"><div><b>${esc(m[1])}</b> ${esc(m[2])}</div></div>`).join("");
+  toonAdvies();
   schrijfHash(v);
 }
 
 function schrijfHash(v){
   const p = new URLSearchParams();
   p.set("t", $("app").dataset.dom);
-  NUM.forEach(k => { if ($(k).value.trim()) p.set(k, $(k).value.trim()); });
-  CHK.forEach(k => { if ($(k).checked !== $(k).defaultChecked) p.set(k, $(k).checked ? 1 : 0); });
+  NUM.concat(A_NUM).forEach(k => { if ($(k).value.trim()) p.set(k, $(k).value.trim()); });
+  CHK.concat(A_CHK).forEach(k => { if ($(k).checked !== $(k).defaultChecked) p.set(k, $(k).checked ? 1 : 0); });
+  A_SEL.forEach(k => { if ($(k).selectedIndex > 0) p.set(k, $(k).value); });
   if (v.jaar !== 2026) p.set("jaar", v.jaar);
   history.replaceState(null, "", "#" + p.toString());
 }
 function leesHash(){
   const p = new URLSearchParams(location.hash.slice(1));
   // velden die niet in de link staan gaan terug naar hun beginwaarde, anders blijven oude getallen hangen
-  NUM.forEach(k => { $(k).value = p.get(k) || ""; });
-  CHK.forEach(k => { $(k).checked = p.has(k) ? p.get(k) === "1" : $(k).defaultChecked; });
+  NUM.concat(A_NUM).forEach(k => { $(k).value = p.get(k) || ""; });
+  CHK.concat(A_CHK).forEach(k => { $(k).checked = p.has(k) ? p.get(k) === "1" : $(k).defaultChecked; });
+  // een keuze die niet (meer) bestaat valt terug op de eerste optie
+  A_SEL.forEach(k => { $(k).value = p.get(k) || ""; if ($(k).selectedIndex < 0) $(k).selectedIndex = 0; });
   $("jaar").value = p.get("jaar") === "2027" ? "2027" : "2026";
   return p.get("t");
 }
@@ -492,13 +814,21 @@ function tab(t){
   document.querySelectorAll("section[data-tab]").forEach(s => s.hidden = s.dataset.tab !== t);
 }
 document.querySelectorAll("#topics button").forEach(b => b.onclick = () => { tab(b.dataset.t); toon(); });
-document.querySelectorAll("[data-go]").forEach(a => { a.tabIndex = 0; a.onclick = () => { tab(a.dataset.go); toon(); scrollTo(0, 0); }; a.onkeydown = e => { if (e.key === "Enter") a.onclick(); }; });
+document.querySelectorAll("[data-go]").forEach(a => a.tabIndex = 0);
+// gedelegeerd, zodat ook de links in het gegenereerde advies werken
+document.addEventListener("click", e => { const a = e.target.closest("[data-go]"); if (a){ tab(a.dataset.go); toon(); scrollTo(0, 0); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches("[data-go]")) e.target.click(); });
 $("form").addEventListener("input", toon);
+$("aform").addEventListener("input", toon);
+// op de telefoon zijn de tabs lang: een knop om terug te gaan naar de tabbalk
+addEventListener("scroll", () => { $("omhoog").hidden = scrollY < 600; }, {passive:true});
+$("omhoog").onclick = () => $("topics").scrollIntoView({behavior:"smooth", block:"start"});
+$("a_wis").onclick = () => { A_NUM.forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); toon(); };
 $("wis").onclick = () => { NUM.forEach(k => $(k).value = ""); CHK.forEach(k => $(k).checked = $(k).defaultChecked); $("jaar").value = "2026"; toon(); };
 
 (function aftel(){
   const d = Math.ceil((GEMEENTE_EIND - new Date()) / 864e5);
-  $("aftel").textContent = d > 1 ? "nog " + d + " dagen (t/m 31 december 2026)" : d === 1 ? "nog 1 dag (t/m 31 december 2026)" : "gestopt per 31 december 2026; vraag naar een vervolg";
+  $("aftel").textContent = d > 1 ? "nog " + d + " dagen (t/m 30 december 2026)" : d === 1 ? "nog 1 dag (t/m 30 december 2026)" : "vervallen per 31 december 2026; vraag naar een vervolg";
 })();
 
 tab(leesHash() || "stappen");
