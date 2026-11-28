@@ -32,7 +32,7 @@ p{margin:0}
 .stap > summary .nr{display:grid;place-items:center;align-self:stretch;background:var(--accent-solid);color:#fff;font:bold 16px var(--font);text-shadow:0 1px 0 rgba(0,0,0,.3)}
 .stap > summary .ti{padding:6px 10px;font-weight:bold;color:var(--ink)}
 .stap > summary .ti small{display:block;font-weight:normal;color:var(--muted)}
-.stap > summary .wn{padding:0 10px;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
+.stap > summary .wn,.taken .wn{padding:0 10px;font-size:10px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px;white-space:nowrap}
 .wn.nu{color:var(--bad-ink)} .wn.gauw{color:var(--warn-ink)} .wn.later{color:var(--muted)} .wn.klaar{color:var(--ok-ink)}
 .stap.af > summary .nr{background:var(--grey-500)}
 #a_uit{display:flex;flex-direction:column;gap:10px}
@@ -41,7 +41,17 @@ p{margin:0}
 #a_bag:empty{display:none}
 .fb ul{margin:4px 0 0;padding-left:18px}
 #a_bag .knop{margin:2px 4px 2px 0}
-#a_actie:empty{display:none}
+#a_actie:empty,#a_lijst:empty{display:none}
+/* jouw lijst: taken om af te vinken */
+.taken{list-style:none;margin:0;padding:0}
+.taken li{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:baseline;padding:8px 10px;border-top:1px solid var(--grey-line)}
+.taken li:first-child{border-top:0}
+.taken .chk{font-size:13px;cursor:pointer}
+.taken .wn{padding:0}
+.taken p{grid-column:1/-1;margin-left:22px}
+.taken li.af b{text-decoration:line-through;color:var(--muted)}
+.taken li.af p{display:none}
+.box h4{margin:0;padding:4px 10px;font-size:11px;color:var(--ink-soft);background:var(--grey-100);border-block:1px solid var(--grey-line)}
 .form .meer{border-left:3px solid var(--accent-line);padding-left:8px}
 .chk.weet{background:#fff;border:1px solid var(--accent-line);padding:6px 8px}
 .chk.weet b{color:var(--accent-text)}
@@ -81,7 +91,10 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
   .chk input{width:22px;height:22px;margin:0}
   .lbl{font-size:13px} .lbl small{font-size:12px}
   .stap > summary .ti{padding:9px 10px} .stap > summary .ti small{font-size:12px}
-  .stap > summary .wn{font-size:11px}
+  .stap > summary .wn,.taken .wn{font-size:11px}
+  .taken li{grid-template-columns:1fr}
+  .taken .wn,.taken p{margin-left:32px}
+  .taken .wn{white-space:normal}
   .hint,.bron{font-size:12px} .bron{line-height:2} .pill{font-size:10px}
   .kpi small{font-size:11px}
   button.lnk{padding:10px 0}
@@ -136,8 +149,8 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
 
     <div class="fb no" data-tot="2026-12-31"><div><b>Dit moet je vóór 31 december 2026 geregeld hebben</b>
       <ul>
-        <li><b>Gemeentelijke isolatiesubsidie (tot € 1.800) aanvragen.</b> De regeling vervalt volgens de tekst op 31 december 2026 (op overheid.nl geldt ze tot en met 30 december), of eerder als het budget op is. Vraag vooraf aan met een offerte, dan is het geld gereserveerd en heb je daarna 12 maanden om het uit te voeren. Het aanvraagportaal noemt "aanvragen mogelijk t/m 30-06-2027", maar dat staat niet in de regeling; dien uiterlijk 30 december in en bel het Energieloket (085 023 22 22) of er nog budget is.</li>
-        <li><b>Spouwmuur of dak laten isoleren?</b> Dat lukt deze winter meestal niet meer, vanwege de regels voor vleermuizen en vogels (zie stap 1). Vraag de gemeentelijke subsidie wel nu aan met de offerte. Wordt de spouwmuur in 2027 gevuld, dan geeft de ISDE € 6 in plaats van € 5,25 per m².</li>
+        <li><b>Gemeentelijke isolatiesubsidie (tot € 1.800) aanvragen.</b> De regeling vervalt volgens de tekst op 31 december 2026 (op overheid.nl geldt ze tot en met 30 december), of eerder als het budget op is. Start de aanvraag vooraf: als je hebt gekozen hoe je meedoet en wat je laat isoleren, zet het loket het geld apart en heb je 12 maanden om het uit te voeren. Een offerte staat daarbij niet als voorwaarde in de regeling of op het portaal. Het aanvraagportaal noemt "aanvragen mogelijk t/m 30-06-2027", maar dat staat niet in de regeling; dien uiterlijk 30 december in en bel het Energieloket (085 023 22 22) of er nog budget is.</li>
+        <li><b>Spouwmuur of dak laten isoleren?</b> Dat lukt deze winter meestal niet meer, vanwege de regels voor vleermuizen en vogels (zie stap 1). Vraag de gemeentelijke subsidie wel nu aan. Wordt de spouwmuur in 2027 gevuld, dan geeft de ISDE € 6 in plaats van € 5,25 per m².</li>
         <li><b>Wil je triple glas in nieuwe kozijnen?</b> Teken de offerte nog in 2026. De ISDE daarvoor halveert in 2027 (van € 111 naar € 55 per m²). Met een koopbewijs uit 2026 krijg je het oude bedrag, ook als het in 2027 geplaatst wordt.</li>
         <li><b>Toch al een (hybride) warmtepomp van plan?</b> Zelfde verhaal: het bedrag per kW voor lucht-water-warmtepompen gaat in 2027 van € 225 naar € 120. Met een offerte die uiterlijk 31 december 2026 getekend is houd je de bedragen van 2026, ook als hij in 2027 geplaatst wordt (dan zonder de nieuwe bonus voor slimme toestellen).</li>
       </ul></div></div>
@@ -158,7 +171,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
         <dt>Waarom eerst</dt><dd>Wat je niet verliest hoef je niet op te wekken, en elke latere stap (warmtepomp, boiler) wordt er kleiner en goedkoper van. Spouwmuur- en vloer/bodemisolatie verdienen zich meestal het snelst terug.</dd>
         <dt>Subsidie</dt><dd><b>Gemeente Hardenberg: 100% van de kosten tot € 1.800</b> per woning, eenmalig. Daar bovenop de landelijke <b>ISDE</b>, die <b>verdubbelt bij twee of meer maatregelen</b> binnen 24 maanden. Reken het uit onder <span class="lnk" data-go="reken">Rekenhulp</span>. Op het arbeidsloon voor isoleren betaal je 9% btw in plaats van 21% als de woning ouder is dan twee jaar.</dd>
         <dt>Ventilatie</dt><dd>Een goed geïsoleerd huis moet actief ventileren, anders krijg je vocht en schimmel. ISDE geeft <b>€ 400</b> voor CO₂-gestuurde ventilatie of WTW, maar alleen samen met een isolatiemaatregel.</dd>
-        <dt>Let op</dt><dd>Voor ISDE moet een bedrijf het werk doen (niet zelf), en je vraagt pas <i>na</i> uitvoering aan, binnen 24 maanden. De gemeentelijke subsidie vraag je het liefst <i>vooraf</i> aan met een offerte, zodat het geld gereserveerd is. Achteraf indienen met factuur kan ook, zolang er budget is.</dd>
+        <dt>Let op</dt><dd>Voor ISDE moet een bedrijf het werk doen (niet zelf), en je vraagt pas <i>na</i> uitvoering aan, binnen 24 maanden. De gemeentelijke subsidie vraag je het liefst <i>vooraf</i> aan, zodat het geld gereserveerd is. Achteraf indienen met factuur kan ook, zolang er budget is.</dd>
         <dt>Natuur</dt><dd>Spouwmuren en daken mag je niet zomaar isoleren: in de spouw en onder de pannen verblijven vaak vleermuizen, huismussen of gierzwaluwen, en die zijn beschermd (Omgevingswet). Kies een bedrijf dat werkt volgens <a href="https://www.natuurvriendelijkisoleren.nl/woningeigenaar/">Natuurvriendelijk Isoleren</a>: dat laat de dieren eerst vertrekken ("natuurvrij maken") en zorgt voor vervangende verblijfplaatsen. Daardoor kan het niet het hele jaar. Een spouwmuur vullen kan in de winter alleen als de muur vóór 1 november natuurvrij is gemaakt, en van april tot en met juli alleen als dat vóór 1 april is gebeurd; voor daken gelden extra voorwaarden. Hardenberg staat niet op de lijst van gemeenten met een eigen gebiedsvergunning (28 november 2026). Vraag de gemeente of het Energieloket welke regels voor jouw adres gelden, zeker in het buitengebied. De provincie Overijssel raadt de eDNA-test af: na een positieve uitslag mag er niet geïsoleerd worden zonder nader onderzoek en een vergunning. De huidige werkwijze geldt volgens de provincie tot en met mei 2027.</dd>
         <dt>Lenen</dt><dd>Energiebespaarlening van het Warmtefonds: 0% rente bij een verzamelinkomen onder € 60.000.</dd>
       </dl></div>
@@ -202,8 +215,8 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     </details>
 
     <div class="box uitleg"><h3>Hoe je aanvragen op elkaar stapelt</h3><ol>
+      <li><p>De <b>gemeentelijke subsidie</b> aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>, liefst vóór uitvoering en uiterlijk 30 december 2026. Je kiest daar of het loket een isolatiebedrijf regelt (voor één maatregel; de subsidie gaat dan direct van de offerte en factuur af) of dat je zelf een bedrijf kiest.</p></li>
       <li><p>Offerte(s) voor isolatie opvragen, liefst twee maatregelen tegelijk (bijvoorbeeld spouw + vloer).</p></li>
-      <li><p>Met de offerte de <b>gemeentelijke subsidie</b> aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>, liefst vóór uitvoering en uiterlijk 30 december 2026. Kies je de installateur van de collectieve isolatieactie, dan gaat de subsidie direct van de offerte en factuur af.</p></li>
       <li><p>Zo nodig de <b>Energiebespaarlening</b> aanvragen bij het Warmtefonds (de aanvraag is 3 maanden geldig).</p></li>
       <li><p>Laten uitvoeren door een bedrijf. Bewaar factuur, betaalbewijs, meldcodes en een foto per maatregel waarop het huis herkenbaar is.</p></li>
       <li><p>Daarna <b>ISDE</b> aanvragen bij RVO met DigiD, binnen 24 maanden. Een volgende maatregel binnen 24 maanden telt mee voor de verdubbeling.</p></li>
@@ -215,7 +228,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div class="sheet">
       <div class="badge-ic" aria-hidden="true">?→1</div>
       <span class="tag"><span>Wat is mijn volgende stap?</span></span>
-      <p class="q">Schets je huis zoals het nu is. Je krijgt de stappen van het stappenplan in jouw volgorde: wat je nu het beste kunt doen, wat daarna komt en wat al klaar is. Weet je iets niet, laat het dan op "weet ik niet" staan.</p>
+      <p class="q">Schets je huis zoals het nu is. Je krijgt de stappen van het stappenplan in jouw volgorde (wat nu, wat daarna en wat al klaar is) en een lijst om af te vinken: wat je regelt, waar en wanneer. Weet je iets niet, laat het dan op "weet ik niet" staan.</p>
       <div class="form" id="aform">
         <h4>Adres opzoeken <small>(hoeft niet)</small></h4>
         <div class="fld"><label class="lbl" for="a_pc">Postcode</label><div class="field"><input id="a_pc" autocomplete="postal-code" autocapitalize="characters" placeholder="1234 AB"></div></div>
@@ -269,9 +282,10 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div class="kpis" id="a_kpis"></div>
     <div id="a_actie"></div>
     <div id="a_top"></div>
+    <div id="a_lijst"></div>
     <div id="a_uit"></div>
     <div id="a_meld"></div>
-    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer staat in de link, dus je kunt hem doorsturen of bewaren; je adres staat er niet in. <button type="button" class="lnk" id="a_wis">Invoer wissen</button></p>
+    <p class="hint">Dit is een schets op basis van wat je invult, geen maatwerkadvies. Laat het controleren door de gratis energiecoach of het Energieloket (085 023 22 22), en reken de bedragen na in de <span class="lnk" data-go="reken">Rekenhulp</span>. De gemiddelde besparingen en de vuistregels voor spouw en kruipruimte komen van Milieu Centraal (<a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/spouwmuurisolatie/">spouwmuur</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/vloerisolatie/">vloer</a>, <a href="https://www.milieucentraal.nl/energie-besparen/isoleren-en-besparen/dakisolatie/">dak</a>); jouw huis kan daarvan afwijken. Je invoer en wat je afvinkt staan in de link, dus je kunt hem doorsturen of bewaren; je adres staat er niet in. <button type="button" class="lnk" id="a_wis">Invoer wissen</button></p>
   </section>
 
   <!-- ===================== SUBSIDIES ===================== -->
@@ -303,7 +317,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
     <div class="box"><h3>Isolatiesubsidie gemeente Hardenberg</h3><div class="in">
       <p><b>Voor wie:</b> eigenaar-bewoner van een grondgebonden woning (geen appartement) in de gemeente Hardenberg, met <b>energielabel D, E, F of G</b>. Heeft de woning een beter of geen label, dan kan het ook als hij <b>vóór 1992</b> gebouwd is en er nog minstens twee bouwdelen te isoleren zijn. Er geldt geen inkomensgrens; de vragenlijst op het aanvraagportaal noemt inkomen en WOZ-waarde, maar die staan niet in de Hardenbergse regeling.</p>
       <p><b>Hoeveel:</b> 100% van de werkelijke kosten tot € 1.800 per woning, eenmalig. Mag naast de ISDE. Een isolerende deur of een paneel in het kozijn telt mee, maar alleen samen met glas.</p>
-      <p><b>Hoe:</b> online aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>. Er zijn drie routes: de installateur van de collectieve actie (de subsidie gaat dan direct van de factuur af), een eigen bedrijf, of zelf doen met bonnen van het materiaal en foto's voor, tijdens en na (voor ISDE mag zelf doen <i>niet</i>). Vooraf aanvragen met een offerte is het veiligst: dan is het geld gereserveerd en heb je 12 maanden om het uit te voeren. Werk van na 1 januari 2023 kun je ook achteraf indienen met factuur, zolang er budget is. Aanbouwen, dakkapellen, garages en schuren tellen niet mee.</p>
+      <p><b>Hoe:</b> online aanvragen bij het <a href="https://nip.duurzaambouwloket.nl/hardenberg">Duurzaam Bouwloket</a>. Er zijn drie routes: het loket regelt een isolatiebedrijf (alleen voor één maatregel; de subsidie gaat dan direct van de factuur af), een eigen bedrijf (één of meer maatregelen; je betaalt eerst en krijgt het bedrag terug na het insturen van factuur, betaalbewijs en foto's), of zelf doen met bonnen van het materiaal en foto's voor, tijdens en na (voor ISDE mag zelf doen <i>niet</i>). Vooraf aanvragen is het veiligst: als je hebt gekozen hoe je meedoet en wat je laat isoleren, zet het loket het geld apart en heb je 12 maanden om het uit te voeren. Een offerte staat daarbij niet als voorwaarde in de regeling of op het portaal (28 november 2026). Werk van na 1 januari 2023 kun je ook achteraf indienen met factuur, zolang er budget is. Aanbouwen, dakkapellen, garages en schuren tellen niet mee.</p>
       <p><b>Einde:</b> de regeling vervalt op 31 december 2026, of eerder als het plafond van € 5.080.000 bereikt is. Op overheid.nl staat ze als geldig tot en met 30 december; dien dus uiterlijk die dag in. Het aanvraagportaal vermeldt "aanvragen mogelijk t/m 30-06-2027", maar een verlenging is niet gepubliceerd: de twee wijzigingen die op het portaal staan (december 2024 en februari 2025) zitten al in de geldende tekst. Hoeveel budget er nog is staat niet op de site van de gemeente of het aanvraagportaal (28 november 2026); bel 085 023 22 22.</p>
       <p><b>Appartement?</b> Daarvoor is er een aparte regeling met hetzelfde bedrag, tot 31 december 2027 (plafond € 500.000). Volgens de regeling is die voor koopappartementen met energielabel D, E, F of G, of van vóór 1992 in een complex waar nog minstens twee bouwdelen te isoleren zijn. De gemeente noemt op haar site alleen bouwjaar tot en met 1991 en laat de VvE aanvragen.</p>
       <p class="bron">Bron: <a href="https://lokaleregelgeving.overheid.nl/CVDR714145">Subsidieregeling isolatiemaatregelen particulieren Hardenberg</a> · <a href="https://www.hardenberg.nl/energieloket/subsidies-en-regelingen">hardenberg.nl: subsidies en regelingen</a> · <a href="https://energieloketten.nl/hardenberg">Energieloket Hardenberg</a> · <a href="https://zoek.officielebekendmakingen.nl/gmb-2026-174475.html">regeling VvE's</a> · <a href="https://www.hardenberg.nl/kleurtgroen/groene-subsidie">groene subsidie</a></p>
@@ -488,6 +502,7 @@ table.vt td.r,table.vt th.r{text-align:right;white-space:nowrap}
 const A_NUM = ["a_bj","a_kl","a_pv","a_sb","a_mg","a_dd","a_md","a_vh","a_mv","a_mgl","a_gas"];
 const A_SEL = ["a_lb","a_wt","a_pl","a_gv","a_dk","a_vl","a_gl","a_vn","a_vw","a_ds","a_vs","a_gw","a_kz","a_af","a_fa"];
 const A_CHK = ["a_hb","a_mon","a_meer","a_bo","a_ba","a_ink","a_dv"];
+let afgevinkt = new Set();   // de taken uit "Jouw lijst" die zijn afgevinkt; in de link als af=taak.taak
 
 function toonAdvies(){
   const s = {};
@@ -512,6 +527,12 @@ function toonAdvies(){
   if (r.schat) $("a_naar").onclick = () => { Object.keys(ISDE).forEach(k => $(k).value = r.maten[k] ? kort(r.maten[k]) : ""); tab("reken"); toon(); scrollTo(0, 0); };
   $("a_top").innerHTML = r.top.map(m => fb(...m)).join("");
   $("a_meld").innerHTML = r.meld.map(m => fb(...m)).join("");
+  // jouw lijst; een vinkje bij een taak die niet meer op de lijst staat vervalt
+  afgevinkt = new Set(r.lijst.map(x => x.id).filter(k => afgevinkt.has(k)));
+  const taakHtml = x => { const af = afgevinkt.has(x.id); return `<li${af ? ' class="af"' : ""}><label class="chk"><input type="checkbox" data-af="${x.id}"${af ? " checked" : ""}> <b>${x.t}</b></label><span class="wn ${x.w === "nu" ? "nu" : "later"}">${x.wn}</span>${x.d ? `<p>${x.d}</p>` : ""}${x.waar ? `<p><b>Waar:</b> ${x.waar}</p>` : ""}</li>`; };
+  const nuL = r.lijst.filter(x => x.w === "nu"), straksL = r.lijst.filter(x => x.w !== "nu");
+  $("a_lijst").innerHTML = !r.lijst.length ? "" : `<div class="box"><h3>Jouw lijst: wat je regelt, waar en wanneer${nuL.length ? ` · ${nuL.filter(x => afgevinkt.has(x.id)).length} van ${nuL.length} gedaan` : ""}</h3>`
+    + (nuL.length ? `<ul class="taken">${nuL.map(taakHtml).join("")}</ul>` : "") + (straksL.length ? `<h4>Daarna</h4><ul class="taken">${straksL.map(taakHtml).join("")}</ul>` : "") + "</div>";
   let n = 0;
   $("a_uit").innerHTML = r.stappen.map(x => {
     const af = x.w === "klaar";
@@ -714,6 +735,7 @@ function schrijfHash(v){
   NUM.concat(A_NUM).forEach(k => { if ($(k).value.trim()) p.set(k, $(k).value.trim()); });
   CHK.concat(A_CHK).forEach(k => { if ($(k).checked !== $(k).defaultChecked) p.set(k, $(k).checked ? 1 : 0); });
   A_SEL.forEach(k => { if ($(k).selectedIndex > 0) p.set(k, $(k).value); });
+  if (afgevinkt.size) p.set("af", [...afgevinkt].join("."));
   // het jaar staat in de link zodra er iets is ingevuld: een bewaarde berekening blijft dan na de jaarwisseling hetzelfde
   if (v.jaar !== JAAR_NU || NUM.concat(CHK).some(k => p.has(k))) p.set("jaar", v.jaar);
   history.replaceState(null, "", "#" + p.toString());
@@ -725,6 +747,7 @@ function leesHash(){
   CHK.concat(A_CHK).forEach(k => { $(k).checked = p.has(k) ? p.get(k) === "1" : $(k).defaultChecked; });
   // een keuze die niet (meer) bestaat valt terug op de eerste optie
   A_SEL.forEach(k => { $(k).value = p.get(k) || ""; if ($(k).selectedIndex < 0) $(k).selectedIndex = 0; });
+  afgevinkt = new Set((p.get("af") || "").split(".").filter(Boolean));
   // een oude link met invoer maar zonder jaar is van 2026; een lege Rekenhulp begint op het jaar van vandaag
   $("jaar").value = ["2026", "2027"].includes(p.get("jaar")) ? p.get("jaar") : NUM.concat(CHK).some(k => p.has(k)) ? "2026" : String(JAAR_NU);
   return p.get("t");
@@ -746,8 +769,14 @@ $("aform").addEventListener("input", toon);
 // op de telefoon zijn de tabs lang: een knop om terug te gaan naar de tabbalk
 addEventListener("scroll", () => { $("omhoog").hidden = scrollY < 600; }, {passive:true});
 $("omhoog").onclick = () => $("topics").scrollIntoView({behavior:"smooth", block:"start"});
-$("a_wis").onclick = () => { A_NUM.forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); wisAdres(); toon(); };
+$("a_wis").onclick = () => { afgevinkt.clear(); A_NUM.forEach(k => $(k).value = ""); A_SEL.forEach(k => $(k).selectedIndex = 0); A_CHK.forEach(k => $(k).checked = $(k).defaultChecked); wisAdres(); toon(); };
 $("a_zoek").onclick = zoekAdres;
+// afvinken: opnieuw tekenen (de teller en de link) en de focus terugzetten op het vakje
+$("a_lijst").addEventListener("change", e => {
+  const k = e.target.dataset.af; if (!k) return;
+  if (e.target.checked) afgevinkt.add(k); else afgevinkt.delete(k);
+  toon(); $("a_lijst").querySelector(`[data-af="${k}"]`).focus();
+});
 ["a_pc","a_hn"].forEach(k => $(k).addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); zoekAdres(); } }));
 $("a_bag").addEventListener("click", e => { const b = e.target.closest("[data-adres]"); if (b) vulUitBag(adresKeuze[+b.dataset.adres]).catch(bagFout); });
 $("wis").onclick = () => { NUM.forEach(k => $(k).value = ""); CHK.forEach(k => $(k).checked = $(k).defaultChecked); $("jaar").value = String(JAAR_NU); toon(); };

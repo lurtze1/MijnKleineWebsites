@@ -65,7 +65,7 @@ function bereken(v, nu = new Date()){
   let gemeente = 0;
   if (v.hb && groepen.size){
     if (nu > GEMEENTE_EIND) meld.push(["warn", "Gemeentelijke subsidie niet meegerekend", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg."]);
-    else if (jaar === 2027) meld.push(["no", "Gemeentelijke subsidie niet meegerekend", "De regeling vervalt op 31 december 2026. Vraag hem uiterlijk 30 december aan met een offerte; uitvoeren mag daarna 12 maanden."]);
+    else if (jaar === 2027) meld.push(["no", "Gemeentelijke subsidie niet meegerekend", "De regeling vervalt op 31 december 2026. Vraag hem uiterlijk 30 december aan; uitvoeren mag daarna 12 maanden."]);
     else if (!(v.kosten > 0)) meld.push(["warn", "Vul de kosten in", "De gemeente vergoedt 100% van de isolatiekosten tot € 1.800. Zonder bedrag kan dit niet worden meegerekend."]);
     else gemeente = Math.min(GEMEENTE_MAX, v.kosten);
   } else if (v.hb && v.kosten > 0 && jaar === 2026) {
@@ -74,7 +74,7 @@ function bereken(v, nu = new Date()){
   if (dubbel) meld.push(["ok", "Isolatiesubsidie verdubbeld", groepen.size >= 2 ? "Je doet twee of meer isolatiemaatregelen. Ze moeten binnen 24 maanden na elkaar uitgevoerd zijn." : "Eén isolatiemaatregel plus warmtepomp of zonneboiler binnen 24 maanden telt ook."]);
   else if (groepen.size === 1) meld.push(["warn", "Eén maatregel erbij verdubbelt dit", "Met een tweede isolatiemaatregel (of een warmtepomp/zonneboiler) binnen 24 maanden wordt de isolatiesubsidie " + eur(isolatie * 2) + " in plaats van " + eur(isolatie) + "."]);
   if (v.zb) meld.push(["ok", "Zonneboiler", "Daar komt nog gemiddeld " + eur(ZB[0]) + " tot " + eur(ZB[1]) + " ISDE bij, afhankelijk van collector en vat. Niet in het totaal opgenomen."]);
-  if (v.kosten > 0 && isolatie + gemeente > v.kosten) meld.push(["warn", "Subsidie samen hoger dan de kosten", "De gemeente vergoedt nooit meer dan de factuur. Of je beide bedragen volledig krijgt als ze samen boven de kosten (" + eur(v.kosten) + ") uitkomen staat niet in de regeling; vraag het na bij het Energieloket."]);
+  if (v.kosten > 0 && isolatie + gemeente > v.kosten) meld.push(["warn", "Subsidie samen hoger dan de kosten", "De gemeente vergoedt nooit meer dan de factuur, en volgens het aanvraagportaal krijg je nooit meer subsidie dan je zelf hebt betaald. Komen de ISDE en de gemeentelijke subsidie samen boven de kosten (" + eur(v.kosten) + ") uit, reken dan niet op beide bedragen volledig; vraag het na bij het Energieloket."]);
   meld.push(v.ink ? ["ok", "Lenen tegen 0%", "Met een verzamelinkomen onder € 60.000 leen je de rest renteloos bij het Warmtefonds (€ 1.000 – € 29.000)."]
                   : ["warn", "Lenen kost rente", "Boven € 60.000 verzamelinkomen rekent het Warmtefonds een vaste rente van 4,32 – 4,77% (27 november 2026)."]);
   return {regels, isolatie, vent, wp, isde, gemeente, totaal: isde + gemeente, dubbel, meld};
@@ -209,7 +209,7 @@ function advies(s, nu){
   later.forEach(x => x.w = "later");
   if (gem === "ja"){
     const doel = eerst.find(x => x.k) || later.find(x => x.k);
-    if (doel) doel.rij.push(["Gemeente", (doel.laat ? "Je komt hiervoor wel in aanmerking: tot" : "Tot") + " € 1.800 voor al je isolatie samen, bovenop de ISDE. Vraag uiterlijk 30 december 2026 aan met de offerte; uitvoeren mag tot 12 maanden na de toekenning."]);
+    if (doel) doel.rij.push(["Gemeente", (doel.laat ? "Je komt hiervoor wel in aanmerking: tot" : "Tot") + " € 1.800 voor al je isolatie samen, bovenop de ISDE. Start de aanvraag uiterlijk 30 december 2026; uitvoeren mag tot 12 maanden na de toekenning."]);
   }
   const isoRust = !app && !eerst.length && !nVraag;   // niets om nu aan de isolatie te doen: dan schuiven de latere stappen op naar "nu"
 
@@ -282,9 +282,74 @@ function advies(s, nu){
   const rang = {nu:0, zoek:1, gauw:2, later:3, klaar:4};
   const stappen = st.map((x, i) => [x, i]).sort((a, b) => rang[a[0].w] - rang[b[0].w] || a[1] - b[1]).map(x => x[0]);
 
+  // ---------- de lijst: wat je regelt, waar en wanneer, in de volgorde waarin het moet ----------
+  // id is voor het afvinken; de maatregelen zitten erin, zodat een volgende ronde isolatie weer onafgevinkt begint.
+  // w: "nu" of "straks"; t: wat je doet; d: uitleg; waar: de plek (link of telefoon); wn: wanneer, kort.
+  // De gang van zaken bij de gemeente komt van het aanvraagportaal en de regeling (artikel 6 tot en met 9), die bij de ISDE van RVO.
+  const lijst = [], taak = (id, w, t, d, waar, wn) => lijst.push({id, w, t, d, waar, wn});
+  const klein = t => /^[A-Z][a-z]/.test(t) ? t[0].toLowerCase() + t.slice(1) : t;
+  const BEL = "085 023 22 22", PORTAAL = '<a href="https://nip.duurzaambouwloket.nl/hardenberg">aanvraagportaal van het Duurzaam Bouwloket</a>';
+  const COACH = '<a href="https://www.hardenberg.nl/bouwen-en-verbouwen/energiecoach">energiecoach aanvragen</a>';
+  if (s.mon) taak("mon", "nu", "Vraag de gemeente of je een vergunning nodig hebt", "Bij een monument of in een beschermd gezicht is die vaak nodig voor zonnepanelen, nieuw glas, isolatie aan de buitenkant en de buitenunit van een warmtepomp. Doe dit vóór je iets bestelt.", "Gemeente Hardenberg: 14 0523", "eerst");
+  if (app){
+    if (nOpen || nVraag) taak("vve", "nu", "Zet isoleren op de agenda van de VvE", "Gevel, dak, vloer en vaak ook het glas zijn van de VvE." + (gem === "vve" ? " De VvE vraagt de Hardenbergse subsidie aan: tot € 1.800 per appartement, tot 31 december 2027." : ""), "Energieloket: " + BEL, "volgende vergadering");
+  } else {
+    const doen = eerst.filter(x => x.w === "nu"), doenK = doen.filter(x => x.k), ks = doen.map(x => x.k || "meten").join("_");
+    const kanGem = gem === "ja" || gem === "misschien", straks = isoRust ? "nu" : "straks", naIso = isoRust ? "nu" : "na de isolatie";
+    if (s.hb && stappen.some(x => x.w !== "klaar")) taak("loket", "nu", "Laat je schets gratis nalopen", "Een energiecoach komt bij je thuis langs en kijkt wat jouw huis nodig heeft; het Energieloket doet de subsidiecheck. Leg klaar: bouwjaar, energielabel, het jaarverbruik van gas en stroom en de leeftijd van de ketel.", COACH + ", of bel het Energieloket: " + BEL, "deze week");
+    if (nVraag) taak("uitzoek", "nu", "Zoek uit wat er al geïsoleerd is: " + [vraag.gevel && "de buitenmuren", vraag.dak && "het dak", vraag.vloer && "de vloer", vraag.glas && "het glas"].filter(Boolean).join(", "),
+      "Zonder dat is niet te zeggen wat de eerste stap is. Waar je op let staat hieronder bij \"Uitzoeken wat er al geïsoleerd is\"." + (s.hb ? " De energiecoach kan het ook voor je nakijken." : ""), s.hb ? COACH : "", "deze week");
+    if (s.hb && s.lb === "?" && gem === "misschien") taak("label", "nu", "Zoek je energielabel op", "Met label D, E, F of G is één bouwdeel dat nog geïsoleerd kan worden al genoeg voor de gemeentelijke subsidie.", '<a href="https://www.ep-online.nl">ep-online.nl</a>', "deze week");
+    if (kanGem){
+      // het loket regelt alleen voor één maatregel een bedrijf, en niet voor elke soort isolatie
+      const loketKan = doenK.length === 1 && (["spouw","vloer","bodem","zolder","hr"].includes(doenK[0].k) || (doenK[0].k === "dak" && s.ds !== "plat" && !s.dv));
+      taak("gem", "nu", gem === "ja" ? "Start de aanvraag voor de gemeentelijke subsidie (tot " + eur(GEMEENTE_MAX) + ")" : "Kijk of je de gemeentelijke subsidie krijgt: start de aanvraag",
+        "Het portaal laat meteen zien of je in aanmerking komt; aanvragen is vrijblijvend. "
+        + (loketKan ? "Voor één maatregel kan het loket een isolatiebedrijf voor je regelen: de vergoeding gaat dan van de factuur af en je betaalt alleen de rest. Zelf een bedrijf kiezen kan ook; dan betaal je eerst en krijg je de vergoeding daarna terug."
+          : doenK.length > 1 ? "Kies daar \"zelf een bedrijf regelen\": dat is de route voor meer dan één maatregel. Je betaalt de rekening eerst en krijgt de vergoeding terug na het insturen van factuur, betaalbewijs en foto's. Het loket kan ook een bedrijf voor je regelen, maar alleen voor één maatregel."
+          : "Daarna kies je hoe je meedoet: het loket regelt een isolatiebedrijf (voor één maatregel, niet voor elke soort isolatie; de vergoeding gaat van de factuur af) of je kiest zelf een bedrijf (je betaalt eerst en krijgt de vergoeding daarna terug).")
+        + " Zodra je hebt gekozen staat het geld apart en heb je 12 maanden voor de uitvoering. Bel eerst of er nog budget is."
+        + (labelDG && s.bj >= 1992 ? " De actievoorwaarden op het portaal noemen ook \"voor 1992 gebouwd\"; in de regeling staat dat niet bij label D tot en met G. Het portaal laat zien wat voor jouw adres geldt." : ""),
+        PORTAAL + " · budget navragen: " + BEL, "uiterlijk 30 december 2026 (" + nogDagen(dagen) + ")");
+    }
+    if (doen.length){
+      const isde = doenK.length > 0 && !(s.bj >= 2019), metSpouw = doen.some(x => x.k === "spouw");
+      const natuur = [doen.some(x => x.k === "spouw" || !x.k) && "de spouwmuur", doen.some(x => x.k === "dak") && "het dak"].filter(Boolean).join(" en ");
+      taak("off_" + ks, "nu", "Vraag offertes aan: " + doen.map(x => x.k ? klein(x.t) + (x.m2 > 0 ? " (± " + nl(Math.round(x.m2), 0) + " m²)" : "") : "de spouw laten meten").join(" en "),
+        (isde ? "Laat de m², de dikte, de isolatiewaarde en de meldcode van het materiaal in de offerte en op de factuur zetten: RVO vraagt daarom." : "Laat de m² en de isolatiewaarde in de offerte zetten.")
+        + (natuur ? ' Kies voor ' + natuur + ' een bedrijf dat werkt volgens <a href="https://www.natuurvriendelijkisoleren.nl/woningeigenaar/">Natuurvriendelijk Isoleren</a>.' : "")
+        + (isde && soorten >= 2 ? " Laat de maatregelen binnen 24 maanden na elkaar uitvoeren: dan verdubbelt de ISDE." : "")
+        + (isde && in2026 && doen.some(x => x.k === "triple") ? " Teken de offerte voor het triple glas uiterlijk 31 december 2026: dan houd je " + eur(ISDE.triple.e[2026]) + " per m²." : "")
+        + (isde && s.vn !== "co2" ? " Vraag CO₂-gestuurde ventilatie mee in dezelfde offerte: " + eur(VENT) + " ISDE, alleen samen met isolatie." : ""),
+        "Isolatiebedrijven naar keuze; vraag er meer dan één", "nu");
+      if (doenK.length){
+        taak("leen_" + ks, "nu", "Wil je lenen: vraag de Energiebespaarlening aan", (s.ink ? "Met een verzamelinkomen onder € 60.000 is de rente 0%." : "Boven € 60.000 verzamelinkomen is de rente 4,32 – 4,77% (27 november 2026).") + " Stuur de offertes mee; de aanvraag is 3 maanden geldig. Betaal je het uit spaargeld, sla dit dan over.", '<a href="https://warmtefonds.nl/aanvraag">warmtefonds.nl/aanvraag</a>', "vóór de uitvoering");
+        const wacht = metSpouw && winter ? "maart" : metSpouw && kraam ? "augustus" : "";
+        taak("uitv_" + ks, "nu", "Laat het uitvoeren en bewaar de bewijzen",
+          (wacht ? "De spouwmuur kan pas vanaf " + (winter ? "maart, tenzij de muur vóór 1 november" : "1 augustus, tenzij de muur vóór 1 april") + " natuurvrij is gemaakt. " : "")
+          + (doen.some(x => x.k === "dak") ? "Voor het dak gelden ook perioden waarin het niet mag; vraag het bedrijf ernaar. " : "")
+          + "Maak tijdens het werk een foto waarop je huis en het werk allebei te zien zijn, en bewaar de factuur en het betaalbewijs."
+          + (kanGem ? " Koos je zelf een bedrijf, stuur die dan in via het portaal: de gemeente betaalt binnen 4 weken nadat de subsidie is vastgesteld." : ""),
+          kanGem ? PORTAAL : "", wacht && doenK.length === 1 ? "vanaf " + wacht : "zodra het kan");
+      }
+      if (isde){
+        const bedrag = schat ? doenK.reduce((som, x) => som + ((schat.regels.find(q => q[0] === ISDE[x.k].t) || [])[2] || 0), 0) : 0;
+        taak("isde_" + ks, "nu", "Vraag daarna de ISDE aan", "Pas na de uitvoering en binnen 24 maanden, met de DigiD-app of DigiD met sms-controle. "
+          + (bedrag ? "Voor jouw maten is dat ± " + eur(bedrag) + (schat.dubbel ? ", met het dubbele tarief voor twee soorten isolatie" : "") + ". " : "Vul onder \"Ik weet meer\" de maten in voor een bedrag. ") + "Binnen 8 weken krijg je een beslissing of een reactie.",
+          '<a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/isolatiemaatregelen">RVO: ISDE voor isolatie</a>', "na de uitvoering");
+      }
+    }
+    const gauw = eerst.filter(x => x.w === "gauw");
+    if (gauw.length) taak("straks_" + gauw.map(x => x.k || "meten").join("_"), "straks", "Plan daarna: " + gauw.map(x => klein(x.t)).join(" en "), s.bj >= 2019 ? "" : "Doe je dit binnen 24 maanden na de eerste maatregel, dan telt het mee voor het dubbele ISDE-tarief.", "", "binnen 24 maanden");
+    if (!(s.pv > 0)) taak("pv", straks, "Vraag een offerte voor zonnepanelen, met een berekening zonder saldering", (in2026 ? "Salderen stopt op 1 januari 2027" : "Salderen is gestopt") + ": stem het aantal panelen af op wat je zelf overdag gebruikt." + (open.dak && s.ds !== "zolder" ? " Wordt het dak van buitenaf geïsoleerd, doe dat dan eerst." : "") + " Meld de panelen na het plaatsen aan.", '<a href="https://www.energieleveren.nl">energieleveren.nl</a> (aanmelden)', isoRust ? "nu" : "tegelijk met de isolatie of erna");
+    else if (!s.bo && s.vw !== "wp") taak("boiler", straks, "Laat je zonne-overschot warm water maken", "Een elektrische boiler met slimme sturing gebruikt je eigen stroom in plaats van hem voor een paar cent terug te leveren.", go("ardo", "Zonnestroom zelf gebruiken") + ": uitleg en prijzen", naIso);
+    if (s.vw === "ketel" && s.kl >= 12) taak("ketel", straks, "Vraag een offerte voor een hybride warmtepomp", "De ketel is " + s.kl + " jaar: regel het vóór hij stukgaat. Check de meldcode vóór je tekent en vraag om een geluidsberekening (maximaal 40 dB op de erfgrens)." + (in2026 ? " Een offerte die uiterlijk 31 december 2026 getekend is houdt de bedragen van 2026." : "") + (s.pl === "centrum" || s.pl === "balkbrug" ? " Vraag de gemeente eerst naar de plannen voor een warmtenet." : ""),
+      '<a href="https://www.rvo.nl/subsidies-financiering/isde/woningeigenaren/warmtepomp">RVO: ISDE voor warmtepompen</a>', naIso);
+  }
+
   // meldingen: boven de stappen alleen wat haast heeft of voor alles geldt, de rest eronder
   const top = [], meld = [];
-  if (gem === "ja") top.push(["no", "Gemeentelijke isolatiesubsidie: " + nogDagen(dagen), "Je huis komt volgens je schets in aanmerking (" + (labelDG ? "energielabel " + s.lb : "gebouwd vóór 1992 met " + nOpen + " bouwdelen die nog geïsoleerd kunnen worden") + "): 100% van de kosten tot € 1.800. Vraag uiterlijk 30 december 2026 aan bij het <a href=\"https://nip.duurzaambouwloket.nl/hardenberg\">Duurzaam Bouwloket</a>, met een offerte. Bel 085 023 22 22 of er nog budget is."]);
+  if (gem === "ja") top.push(["no", "Gemeentelijke isolatiesubsidie: " + nogDagen(dagen), "Je huis komt volgens je schets in aanmerking (" + (labelDG ? "energielabel " + s.lb : "gebouwd vóór 1992 met " + nOpen + " bouwdelen die nog geïsoleerd kunnen worden") + "): 100% van de kosten tot € 1.800. Vraag uiterlijk 30 december 2026 aan bij het <a href=\"https://nip.duurzaambouwloket.nl/hardenberg\">Duurzaam Bouwloket</a>. Bel 085 023 22 22 of er nog budget is."]);
   else if (gem === "misschien") top.push(["warn", "Gemeentelijke isolatiesubsidie: misschien", "De regeling (tot € 1.800, aanvragen uiterlijk 30 december 2026) is voor grondgebonden koopwoningen met energielabel D, E, F of G, of van vóór 1992 met minstens twee bouwdelen die nog geïsoleerd kunnen worden. Vul je bouwjaar, je label en de bouwdelen in die je nog niet weet."]);
   else if (gem === "klaar") top.push(["ok", "Gemeentelijke isolatiesubsidie", "Je label valt eronder, maar volgens je schets is er niets meer te isoleren."]);
   else if (gem === "voorbij") top.push(["warn", "Gemeentelijke isolatiesubsidie vervallen", "De regeling is op 31 december 2026 vervallen. Vraag het Energieloket (085 023 22 22) naar een vervolg; de ISDE loopt door."]);
@@ -301,7 +366,7 @@ function advies(s, nu){
   if (stappen.some(x => x.w !== "klaar")) meld.push(s.ink ? ["ok","Lenen tegen 0%","Met een verzamelinkomen onder € 60.000 leen je bij het Warmtefonds renteloos (€ 1.000 – € 29.000). Zie " + go("lenen","Lenen") + "."]
     : ["warn","Lenen kost rente","Boven € 60.000 verzamelinkomen rekent het Warmtefonds 4,32 – 4,77% (27 november 2026). Zie " + go("lenen","Lenen") + "."]);
 
-  return {stappen, top, meld, gem, dagen, schat, maten, eerst: stappen.find(x => x.w !== "klaar")};
+  return {stappen, lijst, top, meld, gem, dagen, schat, maten, eerst: stappen.find(x => x.w !== "klaar")};
 }
 
 // ---------- soort woning uit de pandomtrekken van de BAG ----------

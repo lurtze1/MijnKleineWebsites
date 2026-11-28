@@ -393,3 +393,94 @@ test('Opzoeken: maten uit de 3D BAG en het appartement', () => {
   assert.equal(E.soortWoning(pand(0, 0, 6, 9, 17), [pand(6, 0)]), 'app');
 });
 const pick = m => ({ vloer: m.vloer, dak: m.dak, gevel: m.gevel, platDak: m.platDak });
+
+// De lijst met taken: wat je regelt, waar en wanneer. De gang van zaken komt van het aanvraagportaal van de gemeente
+// (nip.duurzaambouwloket.nl/hardenberg), de regeling (CVDR714145, artikel 6 tot en met 9) en RVO (ISDE isolatie), 28 november 2026.
+const lijst = (extra, nu = NU, h = huis('tussen', 1970)) => E.advies(schets(h, extra), nu).lijst;
+const taak = (l, id) => l.find(x => x.id === id);
+
+test('Jouw lijst: de taken in volgorde, met de maten en de datum van dit huis', () => {
+  // tussenwoning 1965-1974: lege spouw en kale vloer nu, glas en dak later; ketel van 8 jaar, geen panelen
+  const l = lijst();
+  assert.deepEqual(l.map(x => x.id), ['loket', 'gem', 'off_spouw_vloer', 'leen_spouw_vloer', 'uitv_spouw_vloer', 'isde_spouw_vloer', 'pv']);
+  assert.deepEqual(l.filter(x => x.w !== 'nu').map(x => x.id), ['pv']);
+  assert.equal(taak(l, 'gem').wn, 'uiterlijk 30 december 2026 (nog 33 dagen)');
+  assert.match(taak(l, 'gem').d, /route voor meer dan één maatregel/);
+  assert.equal(taak(l, 'off_spouw_vloer').t, 'Vraag offertes aan: spouwmuur laten vullen (± 38 m²) en vloer of bodem isoleren (± 48 m²)');
+  assert.match(taak(l, 'off_spouw_vloer').d, /meldcode .*Natuurvriendelijk Isoleren.*binnen 24 maanden.*ventilatie.*€ 400/);
+  assert.match(taak(l, 'leen_spouw_vloer').d, /rente 0%/);
+  // 28 november is winterrust: de spouwmuur wacht, de vloer niet
+  assert.match(taak(l, 'uitv_spouw_vloer').d, /^De spouwmuur kan pas vanaf maart/);
+  assert.equal(taak(l, 'uitv_spouw_vloer').wn, 'zodra het kan');
+  // het bedrag is dat van de Rekenhulp voor deze twee maatregelen
+  assert.match(taak(l, 'isde_spouw_vloer').d, new RegExp('± € ' + Math.round(isde({ spouw: 37.67, vloer: 48.30 }).isolatie) + ', met het dubbele tarief'));
+});
+
+test('Jouw lijst: de route bij de gemeente hangt af van wat je laat doen', () => {
+  // één maatregel die het loket kan regelen
+  const een = lijst({ vl: 'goed' });
+  assert.match(taak(een, 'gem').d, /kan het loket een isolatiebedrijf voor je regelen/);
+  assert.equal(taak(een, 'uitv_spouw').wn, 'vanaf maart');
+  assert.doesNotMatch(taak(een, 'isde_spouw').d, /dubbele/);
+  // triple glas in nieuwe kozijnen regelt het loket niet; zonder tweede bouwdeel is de subsidie niet zeker: eerst het label
+  const triple = lijst({ gv: 'gevuld', vl: 'goed', dk: 'goed', gl: 'enkel', kz: 'slecht' });
+  assert.deepEqual(triple.map(x => x.id).slice(0, 4), ['loket', 'label', 'gem', 'off_triple']);
+  assert.match(taak(triple, 'gem').t, /^Kijk of je de gemeentelijke subsidie krijgt/);
+  assert.match(taak(triple, 'gem').d, /Daarna kies je hoe je meedoet/);
+  assert.match(taak(triple, 'off_triple').d, /uiterlijk 31 december 2026: dan houd je € 111 per m²/);
+  // label D tot en met G bij een huis van 1992 of later: het portaal noemt een bouwjaar dat niet in de regeling staat
+  const jong = lijst({ lb: 'E' }, NU, huis('twee', 1998));
+  assert.match(taak(jong, 'gem').d, /voor 1992 gebouwd/);
+  assert.doesNotMatch(taak(lijst({ lb: 'E' }), 'gem').d, /voor 1992 gebouwd/);
+});
+
+test('Jouw lijst: wat niet geldt staat er niet op', () => {
+  // na 30 december 2026 is er geen gemeentelijke aanvraag meer, de rest blijft
+  const na = lijst({}, new Date(2027, 0, 15));
+  assert.deepEqual(na.map(x => x.id), ['loket', 'off_spouw_vloer', 'leen_spouw_vloer', 'uitv_spouw_vloer', 'isde_spouw_vloer', 'pv']);
+  assert.doesNotMatch(taak(na, 'uitv_spouw_vloer').d, /portaal/);
+  assert.match(taak(na, 'pv').d, /^Salderen is gestopt/);
+  // woning van 2019 of later: geen ISDE, dus geen aanvraag en geen meldcode
+  const nieuw = lijst({ bj: 2020, gv: 'gevuld', vl: 'goed', dk: 'goed', gl: 'dubbel', kz: 'slecht', lb: 'A' });
+  assert.equal(nieuw.some(x => x.id.startsWith('isde')), false);
+  assert.doesNotMatch(taak(nieuw, 'off_triple').d, /meldcode|ISDE|31 december/);
+  // geen koopwoning in Hardenberg: geen loket van de gemeente en geen gemeentelijke subsidie
+  assert.deepEqual(lijst({ hb: false }).map(x => x.id), ['off_spouw_vloer', 'leen_spouw_vloer', 'uitv_spouw_vloer', 'isde_spouw_vloer', 'pv']);
+  // appartement: alles loopt via de VvE
+  assert.deepEqual(lijst({ wt: 'app' }).map(x => x.id), ['vve']);
+  // boven € 60.000 kost lenen rente
+  assert.match(taak(lijst({ ink: false }), 'leen_spouw_vloer').d, /4,32 – 4,77%/);
+});
+
+test('Jouw lijst: uitzoeken, monument, en wat er na de isolatie komt', () => {
+  // wat je niet weet eerst uitzoeken; een monument begint bij de gemeente
+  const vaag = lijst({ dk: '?', gl: '?', mon: true });
+  assert.deepEqual(vaag.map(x => x.id).slice(0, 3), ['mon', 'loket', 'uitzoek']);
+  assert.equal(taak(vaag, 'uitzoek').t, 'Zoek uit wat er al geïsoleerd is: het dak, het glas');
+  // drie maatregelen: de derde komt daarna
+  const drie = lijst({}, NU, huis('hoek', 1935));
+  assert.equal(taak(drie, 'straks_vloer').t, 'Plan daarna: vloer of bodem isoleren');
+  assert.equal(taak(drie, 'straks_vloer').w, 'straks');
+  assert.match(taak(drie, 'off_spouw_dak').d, /Kies voor de spouwmuur en het dak een bedrijf/);
+  // alles geïsoleerd: de panelen en de oude ketel zijn dan voor nu
+  const klaar = lijst({ kl: 14 }, NU, huis('vrij', 2016));
+  assert.deepEqual(klaar.map(x => [x.id, x.w]), [['loket', 'nu'], ['pv', 'nu'], ['ketel', 'nu']]);
+  assert.match(taak(klaar, 'ketel').d, /14 jaar.*meldcode.*40 dB.*31 december 2026/);
+  // liggen de panelen er al, dan is de boiler de volgende; met een warmtenet in beeld eerst navragen
+  const zon = lijst({ kl: 14, pv: 10, pl: 'balkbrug' }, NU, huis('vrij', 2016));
+  assert.deepEqual(zon.map(x => x.id), ['loket', 'boiler', 'ketel']);
+  assert.match(taak(zon, 'ketel').d, /warmtenet/);
+  // niets meer te doen: geen lijst
+  assert.deepEqual(lijst({ pv: 10, bo: true, ba: true, vw: 'hybride', vn: 'co2' }, NU, huis('vrij', 2016)), []);
+});
+
+test('Jouw lijst: de links zijn links die ook op de pagina staan', () => {
+  // een nieuwe link in de lijst moet eerst op de pagina staan, bij de bronnen die daar zijn nagelopen
+  const pagina = require('node:fs').readFileSync(require('node:path').join(__dirname, 'index.html'), 'utf8');
+  const alle = [lijst(), lijst({ gv: 'gevuld', vl: 'goed', dk: 'goed', gl: 'enkel', kz: 'slecht' }), lijst({ dk: '?', mon: true }), lijst({ kl: 14, pv: 10 }, NU, huis('vrij', 2016)), lijst({ wt: 'app' })].flat();
+  const links = new Set(alle.flatMap(x => (x.d + ' ' + x.waar).match(/href="[^"]+"/g) || []));
+  assert.ok(links.size >= 7, 'verwacht minstens zeven verschillende links, gevonden ' + links.size);
+  for (const l of links) assert.ok(pagina.includes(l), l + ' staat niet op de pagina');
+  // en de vinkjes kunnen in de link: een id heeft alleen kleine letters, cijfers en lage streepjes
+  for (const x of alle) assert.match(x.id, /^[a-z0-9_]+$/);
+});
